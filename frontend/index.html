@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Receipt Reader</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <span class="topbar-title">receipt-reader</span>
+    <span class="topbar-meta">AWS course project</span>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Upload</h2>
+      </div>
+      <div class="panel-body upload-row">
+        <input type="file" id="file-input" accept="image/*,application/pdf" />
+        <button id="upload-button">Upload</button>
+        <span id="upload-status" class="upload-status"></span>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Receipts</h2>
+        <div class="search-row">
+          <input type="text" id="vendor-search" placeholder="vendor" />
+          <button id="search-button">Search</button>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Vendor</th>
+            <th>Date</th>
+            <th class="col-total">Total</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="receipts-body"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

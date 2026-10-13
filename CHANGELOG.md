@@ -7,6 +7,14 @@ and this project uses [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.P
 
 ## [Unreleased]
 
+### Added
+
+- `frontend/`: a plain HTML/CSS/JS app (no framework, no build step) with an upload form
+  and a searchable receipts table. Built against mock data (`frontend/mocks/receipts.js`)
+  shaped like the real API responses, so it runs and demos with no backend deployed.
+  `frontend/apiClient.js` is the single swap point for wiring it to the real API once
+  it's deployed.
+
 ## [0.1.0] - 2026-10-13
 
 ### Added
