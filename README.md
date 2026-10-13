@@ -1,0 +1,105 @@
+# Receipt Reader
+
+[![Tests](https://github.com/DevBytAmir/receipt-reader/actions/workflows/tests.yml/badge.svg)](https://github.com/DevBytAmir/receipt-reader/actions/workflows/tests.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+![Version](https://img.shields.io/badge/version-0.1.0-informational)
+
+A serverless pipeline that turns a scanned receipt into searchable, structured data.
+Upload a receipt image to S3, Textract extracts the vendor, date, and total, a Lambda
+function stores the result in DynamoDB, and a small API makes every receipt
+searchable by vendor.
+
+Built as a group project for an AWS course, five people, one AWS account between us.
+
+## How it works
+
+```
+1. Client  --GET /upload-url-->  API Gateway --> GetUploadUrlFunction
+   Client  <--presigned S3 URL---------------------------|
+
+2. Client  --PUT receipt file-->  S3 (raw receipts bucket)
+                                         |
+                                         | ObjectCreated event
+                                         v
+                                  IngestFunction --AnalyzeExpense--> Textract
+                                         |
+                                         v
+                              DynamoDB (Receipts table)
+                                         ^
+3. Client  --GET /receipts, /receipts/{id}, /search-->  API Gateway
+                                         |
+                         GetReceiptFunction / ListSearchFunction
+   Client  <--JSON response----------------------------------|
+```
+
+- **Upload**: the client asks for a presigned S3 URL (`GET /upload-url`) and uploads the
+  file straight to S3, so the receipt image never passes through API Gateway or Lambda.
+- **Ingest**: an S3 event triggers a Lambda function, which calls Textract's
+  `AnalyzeExpense`, pulls out the vendor, date, and total, and writes a record to
+  DynamoDB. A failed extraction still gets recorded, with a `FAILED` status, instead of
+  silently disappearing.
+- **Read / search**: three more Lambdas sit behind API Gateway, fetching a single
+  receipt by id, listing all receipts, or querying by vendor through a DynamoDB GSI.
+
+## Stack
+
+- **Amazon S3** for the raw receipt uploads
+- **Amazon Textract** (`AnalyzeExpense`) for OCR and field extraction
+- **AWS Lambda** (Python 3.13) for the ingest pipeline and the API
+- **Amazon DynamoDB** for storing extracted receipt data
+- **Amazon API Gateway** for the REST API
+- **AWS SAM** for infrastructure as code
+
+## Project structure
+
+```
+template.yaml            SAM template: S3, DynamoDB, Lambdas, API Gateway (see #1)
+src/
+  common/                shared helpers used by more than one Lambda
+    textract_client.py   calls Textract
+    textract_parser.py   turns a Textract response into {vendor, date, total, raw_text}
+    dynamo.py            reads/writes the Receipts table
+  ingest/                S3-triggered Lambda: Textract -> parse -> DynamoDB
+  get_upload_url/        API Lambda: GET /upload-url
+  get_receipt/           API Lambda: GET /receipts/{id}
+  list_search/           API Lambda: GET /receipts, GET /search
+tests/
+  fixtures/              sample Textract responses used by the tests
+  conftest.py            shared pytest fixtures (fake S3/DynamoDB via moto)
+```
+
+## Getting started
+
+```bash
+git clone https://github.com/DevBytAmir/receipt-reader.git
+cd receipt-reader
+python -m venv .venv
+.venv/Scripts/activate       # Mac/Linux: source .venv/bin/activate
+pip install -r requirements-dev.txt
+pytest -q
+```
+
+Deploying to AWS requires the [AWS SAM CLI](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/install-sam-cli.html):
+
+```bash
+sam build
+sam deploy --guided
+```
+
+## API
+
+| Method | Path              | Description                                 |
+|--------|-------------------|---------------------------------------------|
+| GET    | `/upload-url`     | Returns a presigned S3 URL for a new upload |
+| GET    | `/receipts`       | Lists receipts, paginated                   |
+| GET    | `/receipts/{id}`  | Returns one receipt by id                   |
+| GET    | `/search?vendor=` | Returns receipts matching a vendor          |
+
+## Contributing
+
+See [CONTRIBUTING.md](./CONTRIBUTING.md) for the branching model, PR process, and how to
+pick up an open issue.
+
+## License
+
+[MIT](./LICENSE)

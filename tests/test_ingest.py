@@ -1,0 +1,64 @@
+from unittest.mock import patch
+
+from src.common.dynamo import get_receipt
+from src.ingest.handler import build_receipt_item, lambda_handler
+from tests.conftest import load_fixture
+
+
+def s3_event(bucket: str, key: str) -> dict:
+    return {
+        "Records": [
+            {
+                "s3": {
+                    "bucket": {"name": bucket},
+                    "object": {"key": key},
+                }
+            }
+        ]
+    }
+
+
+def test_build_receipt_item_adds_metadata():
+    parsed_fields = {
+        "vendor": "Trader Joe's",
+        "date": "2026-09-14",
+        "total": 24.57,
+        "raw_text": "Trader Joe's\nTOTAL 24.57",
+    }
+
+    item = build_receipt_item("raw/receipt-1.jpg", parsed_fields)
+
+    assert item["s3Key"] == "raw/receipt-1.jpg"
+    assert item["vendor"] == "Trader Joe's"
+    assert item["status"] == "PROCESSED"
+    assert "receiptId" in item
+    assert "createdAt" in item
+
+
+@patch("src.ingest.handler.call_textract_analyze_expense")
+def test_lambda_handler_writes_processed_receipt(mock_textract, receipts_table, receipts_bucket, monkeypatch):
+    monkeypatch.setattr("src.ingest.handler.TABLE_NAME", receipts_table)
+    mock_textract.return_value = load_fixture("sample_textract_response.json")
+    event = s3_event(receipts_bucket, "raw/receipt-1.jpg")
+
+    lambda_handler(event, context=None)
+
+    mock_textract.assert_called_once_with(receipts_bucket, "raw/receipt-1.jpg")
+
+
+@patch("src.ingest.handler.call_textract_analyze_expense")
+def test_lambda_handler_writes_failed_status_on_textract_error(mock_textract, receipts_table, receipts_bucket, monkeypatch):
+    monkeypatch.setattr("src.ingest.handler.TABLE_NAME", receipts_table)
+    mock_textract.side_effect = Exception("Textract blew up")
+    event = s3_event(receipts_bucket, "raw/receipt-2.jpg")
+
+    lambda_handler(event, context=None)
+
+    # the handler should not raise, and should have written a FAILED item
+    # instead, pick it up with a scan since we don't know the generated id
+    import boto3
+
+    table = boto3.resource("dynamodb", region_name="us-east-1").Table(receipts_table)
+    items = table.scan()["Items"]
+    assert len(items) == 1
+    assert items[0]["status"] == "FAILED"

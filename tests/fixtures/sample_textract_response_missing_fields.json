@@ -1,0 +1,24 @@
+{
+  "DocumentMetadata": {
+    "Pages": 1
+  },
+  "ExpenseDocuments": [
+    {
+      "ExpenseIndex": 1,
+      "SummaryFields": [
+        {
+          "Type": { "Text": "VENDOR_NAME", "Confidence": 61.0 },
+          "ValueDetection": { "Text": "???", "Confidence": 40.2 }
+        }
+      ],
+      "LineItemGroups": [],
+      "Blocks": [
+        {
+          "BlockType": "LINE",
+          "Text": "???",
+          "Confidence": 61.0
+        }
+      ]
+    }
+  ]
+}
