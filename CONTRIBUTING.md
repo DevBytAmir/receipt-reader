@@ -1,6 +1,6 @@
 # Contributing
 
-Small team, five people, keep this simple.
+Small team, six people, keep this simple.
 
 ## Branching
 
@@ -21,9 +21,19 @@ python -m venv .venv
 pip install -r requirements-dev.txt
 ```
 
+If you're on the frontend task, there's no install step, it's plain HTML/CSS/JS. Just serve
+`frontend/` with anything static (ES modules don't load over `file://`):
+
+```bash
+cd frontend
+python -m http.server 8000
+```
+
 ## For every task
 
-1. Pick an open issue, assign yourself (or just comment so nobody doubles up on it).
+1. Pick an open issue, assign yourself (or just comment so nobody doubles up on it). There
+   are more issues than people on purpose, split into small enough pieces that nobody's
+   stuck on one thing for too long, grab another one once yours is merged.
 2. Update `main` and branch off it:
    ```bash
    git checkout main
@@ -34,6 +44,8 @@ pip install -r requirements-dev.txt
    ```bash
    pytest -q
    ```
+   (Frontend task: there's no automated test suite for it, just open it in a browser and
+   click through the upload/search flow.)
    The issue tells you exactly which test file covers your task. It's fine if other test
    files are still red, that's someone else's piece.
 4. Commit and push:
@@ -45,7 +57,7 @@ pip install -r requirements-dev.txt
 5. Open a PR into `main`. Fill in both sections of the template (What / Verified), link the
    issue with `Closes #N`.
 6. Ping the group or ask for review. Merges go through DevBytAmir, that's how we keep `main`
-   from turning into five people's half-finished branches at once.
+   from turning into six people's half-finished branches at once.
 7. Once merged:
    ```bash
    git checkout main

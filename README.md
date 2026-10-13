@@ -1,15 +1,20 @@
+<div align="center">
+
 # Receipt Reader
 
 [![Tests](https://github.com/DevBytAmir/receipt-reader/actions/workflows/tests.yml/badge.svg)](https://github.com/DevBytAmir/receipt-reader/actions/workflows/tests.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
-![Version](https://img.shields.io/badge/version-0.1.0-informational)
+[![Python 3.13](https://img.shields.io/badge/python-3.13-2b2b2b?style=flat-square)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-2b2b2b?style=flat-square)](./LICENSE)
+[![Version](https://img.shields.io/badge/version-0.1.0-2b2b2b?style=flat-square)](./CHANGELOG.md)
 
 A serverless pipeline that turns a scanned receipt into searchable, structured data.
 Upload a receipt image to S3, Textract extracts the vendor, date, and total, a Lambda
 function stores the result in DynamoDB, and a small API makes every receipt
 searchable by vendor.
 
-Built as a group project for an AWS course, five people, one AWS account between us.
+Built as a group project for an AWS course, six people.
+
+</div>
 
 ## How it works
 
@@ -49,6 +54,7 @@ Built as a group project for an AWS course, five people, one AWS account between
 - **Amazon DynamoDB** for storing extracted receipt data
 - **Amazon API Gateway** for the REST API
 - **AWS SAM** for infrastructure as code
+- Plain **HTML/CSS/JS** for the frontend, no framework, no build step
 
 ## Project structure
 
@@ -66,6 +72,9 @@ src/
 tests/
   fixtures/              sample Textract responses used by the tests
   conftest.py            shared pytest fixtures (fake S3/DynamoDB via moto)
+frontend/                plain HTML/CSS/JS, built against mock data (see #10)
+  apiClient.js           swap point: flip USE_MOCK to false once the API is deployed
+  mocks/receipts.js      sample receipts shaped like the real API response
 ```
 
 ## Getting started
@@ -85,6 +94,16 @@ Deploying to AWS requires the [AWS SAM CLI](https://docs.aws.amazon.com/serverle
 sam build
 sam deploy --guided
 ```
+
+The frontend runs against mock data out of the box, no backend needed. ES modules don't
+load over `file://`, so serve it instead of opening the HTML file directly:
+
+```bash
+cd frontend
+python -m http.server 8000
+```
+
+Then visit `http://localhost:8000`.
 
 ## API
 
