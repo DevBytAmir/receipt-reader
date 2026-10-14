@@ -9,6 +9,7 @@ and this project uses [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.P
 
 ### Added
 
+- `src/get_upload_url/handler.py`: implemented `lambda_handler` to generate S3 presigned PUT URLs for receipt uploads.
 - `frontend/`: a plain HTML/CSS/JS app (no framework, no build step) with an upload form
   and a searchable receipts table. Built against mock data (`frontend/mocks/receipts.js`)
   shaped like the real API responses, so it runs and demos with no backend deployed.
