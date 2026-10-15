@@ -1,0 +1,145 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Receipt reader - S3 upload -> Textract -> DynamoDB, with a small REST API.
+
+# The bucket name is built by hand instead of using !Ref ReceiptsBucket
+# everywhere. IngestFunction has an S3 event on the bucket, so the bucket
+# already depends on the function. If the function's policies or env vars
+# also used !Ref ReceiptsBucket, CloudFormation would see a circular
+# dependency and refuse to deploy. A plain string breaks the loop.
+# Bucket names must be lowercase, so use a lowercase stack name.
+Globals:
+  Function:
+    Runtime: python3.13
+    CodeUri: .
+    Timeout: 10
+    MemorySize: 256
+    Environment:
+      Variables:
+        RECEIPTS_TABLE_NAME: !Ref ReceiptsTable
+        RECEIPTS_BUCKET_NAME: !Sub "${AWS::StackName}-receipts-${AWS::AccountId}"
+
+Resources:
+  ReceiptsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "${AWS::StackName}-receipts-${AWS::AccountId}"
+      CorsConfiguration:
+        CorsRules:
+          - AllowedMethods: [PUT]
+            AllowedOrigins: ["*"]
+            AllowedHeaders: ["*"]
+            MaxAge: 3000
+
+  # Same key schema as tests/conftest.py's receipts_table fixture.
+  ReceiptsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: receiptId
+          AttributeType: S
+        - AttributeName: vendor
+          AttributeType: S
+        - AttributeName: date
+          AttributeType: S
+      KeySchema:
+        - AttributeName: receiptId
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: vendor-date-index
+          KeySchema:
+            - AttributeName: vendor
+              KeyType: HASH
+            - AttributeName: date
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+  ReceiptsApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: dev
+
+  IngestFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src.ingest.handler.lambda_handler
+      # Textract AnalyzeExpense regularly takes several seconds.
+      Timeout: 60
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: textract:AnalyzeExpense
+              Resource: "*"
+        - S3ReadPolicy:
+            BucketName: !Sub "${AWS::StackName}-receipts-${AWS::AccountId}"
+        - DynamoDBWritePolicy:
+            TableName: !Ref ReceiptsTable
+      Events:
+        ReceiptUploaded:
+          Type: S3
+          Properties:
+            Bucket: !Ref ReceiptsBucket
+            Events: s3:ObjectCreated:*
+
+  GetUploadUrlFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src.get_upload_url.handler.lambda_handler
+      Policies:
+        - S3WritePolicy:
+            BucketName: !Ref ReceiptsBucket
+      Events:
+        GetUploadUrl:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ReceiptsApi
+            Path: /upload-url
+            Method: GET
+
+  GetReceiptFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src.get_receipt.handler.lambda_handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref ReceiptsTable
+      Events:
+        GetReceipt:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ReceiptsApi
+            Path: /receipts/{id}
+            Method: GET
+
+  ListSearchFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: src.list_search.handler.lambda_handler
+      Policies:
+        # Also covers the table's indexes, so Query on vendor-date-index works.
+        - DynamoDBReadPolicy:
+            TableName: !Ref ReceiptsTable
+      Events:
+        ListReceipts:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ReceiptsApi
+            Path: /receipts
+            Method: GET
+        SearchReceipts:
+          Type: Api
+          Properties:
+            RestApiId: !Ref ReceiptsApi
+            Path: /search
+            Method: GET
+
+Outputs:
+  ApiUrl:
+    Description: Base URL for frontend/apiClient.js's API_BASE_URL.
+    Value: !Sub "https://${ReceiptsApi}.execute-api.${AWS::Region}.amazonaws.com/dev"
+  ReceiptsBucketName:
+    Value: !Ref ReceiptsBucket
+  ReceiptsTableName:
+    Value: !Ref ReceiptsTable
