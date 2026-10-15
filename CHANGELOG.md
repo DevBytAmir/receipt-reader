@@ -14,6 +14,7 @@ and this project uses [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.P
   shaped like the real API responses, so it runs and demos with no backend deployed.
   `frontend/apiClient.js` is the single swap point for wiring it to the real API once
   it's deployed.
+  -  textract: client and parser files. 
 
 ## [0.1.0] - 2026-10-13
 
@@ -34,6 +35,5 @@ and this project uses [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.P
 - `CONTRIBUTING.md`, `.github/pull_request_template.md`, and
   `.github/workflows/tests.yml` (pytest on every PR into `main`).
 - MIT `LICENSE`.
-
 [Unreleased]: https://github.com/DevBytAmir/receipt-reader/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/DevBytAmir/receipt-reader/releases/tag/v0.1.0
