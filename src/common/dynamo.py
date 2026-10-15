@@ -8,7 +8,6 @@ without setting env vars.
 from typing import Optional
 
 import boto3
-from boto3.dynamodb.conditions import Key
 
 dynamodb = boto3.resource("dynamodb")
 
@@ -26,9 +25,14 @@ def put_receipt(table_name: str, receipt: dict) -> None:
     are not supported. Use Decimal types instead."). total needs to be
     a decimal.Decimal by the time it gets here, that conversion happens
     in ingest/handler.py's build_receipt_item, not here.
+
+    Fields with None values are omitted before writing so sparse GSI keys
+    (vendor, date) are not written as DynamoDB NULL, which raises
+    ValidationException because the GSI schema expects a String.
     """
     table = dynamodb.Table(table_name)
-    table.put_item(Item=receipt)
+    item = {k: v for k, v in receipt.items() if v is not None}
+    table.put_item(Item=item)
 
 
 def get_receipt(table_name: str, receipt_id: str) -> Optional[dict]:
@@ -82,20 +86,28 @@ def list_receipts(table_name: str, limit: int = 20, cursor: Optional[str] = None
 
 
 def query_by_vendor(table_name: str, vendor: str) -> list:
-    """Queries the vendor-date-index GSI for one vendor's receipts.
+    """Finds receipts matching a vendor name, case-insensitively.
+
+    Scans and filters in Python rather than querying the vendor-date-index
+    GSI directly: a GSI key condition needs an exact, case-sensitive match,
+    and vendor names come from Textract's OCR (whatever casing a receipt
+    happened to print), not something a person typing a search box can be
+    expected to match exactly.
 
     Args:
         table_name: the Receipts table name.
-        vendor: exact vendor name to match.
+        vendor: vendor name to match, any casing.
 
     Returns:
         Matching receipts, newest first.
     """
-
     table = dynamodb.Table(table_name)
-    response = table.query(
-        IndexName="vendor-date-index",
-        KeyConditionExpression=Key("vendor").eq(vendor),
-        ScanIndexForward=False
-    )
-    return response.get("Items", [])
+    response = table.scan()
+    needle = vendor.strip().lower()
+    items = [
+        item
+        for item in response.get("Items", [])
+        if item.get("vendor", "").lower() == needle
+    ]
+    items.sort(key=lambda item: item.get("date", ""), reverse=True)
+    return items

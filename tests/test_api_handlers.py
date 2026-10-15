@@ -26,6 +26,7 @@ def test_get_receipt_found(receipts_table, monkeypatch):
     response = get_receipt_handler(event, context=None)
 
     assert response["statusCode"] == 200
+    assert response["headers"]["Access-Control-Allow-Origin"] == "*"
     body = json.loads(response["body"])
     assert body["vendor"] == "Trader Joe's"
 
@@ -37,6 +38,7 @@ def test_get_receipt_not_found(receipts_table, monkeypatch):
     response = get_receipt_handler(event, context=None)
 
     assert response["statusCode"] == 404
+    assert response["headers"]["Access-Control-Allow-Origin"] == "*"
 
 
 def test_list_search_lists_all_when_no_vendor_param(receipts_table, monkeypatch):
@@ -47,6 +49,7 @@ def test_list_search_lists_all_when_no_vendor_param(receipts_table, monkeypatch)
     response = list_search_handler(event, context=None)
 
     assert response["statusCode"] == 200
+    assert response["headers"]["Access-Control-Allow-Origin"] == "*"
     body = json.loads(response["body"])
     assert len(body["items"]) == 1
 
@@ -61,6 +64,7 @@ def test_list_search_filters_by_vendor(receipts_table, monkeypatch):
     response = list_search_handler(event, context=None)
 
     assert response["statusCode"] == 200
+    assert response["headers"]["Access-Control-Allow-Origin"] == "*"
     body = json.loads(response["body"])
     assert len(body["items"]) == 1
     assert body["items"][0]["vendor"] == "Trader Joe's"
@@ -73,6 +77,7 @@ def test_get_upload_url_returns_presigned_url(receipts_bucket, monkeypatch):
     response = get_upload_url_handler(event, context=None)
 
     assert response["statusCode"] == 200
+    assert response["headers"]["Access-Control-Allow-Origin"] == "*"
     body = json.loads(response["body"])
     assert "uploadUrl" in body
     assert body["key"].endswith(".jpg")

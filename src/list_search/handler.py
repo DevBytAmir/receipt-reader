@@ -16,6 +16,14 @@ def _json_default(value):
     raise TypeError(f"Object of type {type(value).__name__} is not JSON serializable")
 
 
+CORS_HEADERS = {
+    "Content-Type": "application/json",
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Headers": "*",
+    "Access-Control-Allow-Methods": "GET,OPTIONS",
+}
+
+
 def lambda_handler(event, context):
     """Lists receipts, or searches by vendor.
 
@@ -43,6 +51,7 @@ def lambda_handler(event, context):
 
         return {
             "statusCode": 200,
+            "headers": CORS_HEADERS,
             "body": json.dumps({"items": items}, default=_json_default),
         }
 
@@ -56,6 +65,7 @@ def lambda_handler(event, context):
     except (TypeError, ValueError):
         return {
             "statusCode": 400,
+            "headers": CORS_HEADERS,
             "body": json.dumps({"error": "limit must be a positive integer"}),
         }
 
@@ -67,5 +77,6 @@ def lambda_handler(event, context):
 
     return {
         "statusCode": 200,
+        "headers": CORS_HEADERS,
         "body": json.dumps(result, default=_json_default),
     }

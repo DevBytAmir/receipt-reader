@@ -1,16 +1,27 @@
 // Swap point for going from mock data to the real backend: once issue #1's
-// stack is deployed, set API_BASE_URL to the real API Gateway invoke URL and
-// flip USE_MOCK to false. Every function below already has its real fetch()
-// call written, nothing else in the app needs to change.
+// stack is deployed, edit frontend/config.js (copy it from config.example.js
+// if it doesn't exist yet) with the real API Gateway URL and USE_MOCK=false.
+// Every function below already has its real fetch() call written, nothing
+// else in the app needs to change.
 import { mockReceipts } from "./mocks/receipts.js";
-
-const USE_MOCK = true;
-const API_BASE_URL = "REPLACE_WITH_API_GATEWAY_URL";
+import { USE_MOCK, API_BASE_URL } from "./config.js";
 
 let mockState = [...mockReceipts];
 
 function delay(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+// Throws a descriptive error (HTTP status + response body) instead of
+// letting a failed fetch surface as a generic "failed to fetch" or a
+// JSON-parse error on an HTML/XML error page. Lets the UI show the
+// person what actually went wrong instead of just "try again".
+async function assertOk(res, what) {
+  if (!res.ok) {
+    const body = await res.text().catch(() => "");
+    throw new Error(`${what} failed: ${res.status} ${res.statusText}${body ? ` — ${body}` : ""}`);
+  }
+  return res;
 }
 
 export async function listReceipts({ vendor } = {}) {
@@ -26,6 +37,7 @@ export async function listReceipts({ vendor } = {}) {
   const url = new URL(API_BASE_URL + path);
   if (vendor) url.searchParams.set("vendor", vendor);
   const res = await fetch(url);
+  await assertOk(res, "Listing receipts");
   return res.json();
 }
 
@@ -37,6 +49,7 @@ export async function getReceipt(id) {
 
   const res = await fetch(`${API_BASE_URL}/receipts/${id}`);
   if (res.status === 404) return null;
+  await assertOk(res, "Fetching receipt");
   return res.json();
 }
 
@@ -72,12 +85,17 @@ export async function uploadReceipt(file) {
       }
     }, 2000);
 
-    return pending;
+    return { key: pending.s3Key };
   }
 
-  const { uploadUrl, key } = await fetch(
+  const urlRes = await fetch(
     `${API_BASE_URL}/upload-url?fileName=${encodeURIComponent(file.name)}`
-  ).then((res) => res.json());
-  await fetch(uploadUrl, { method: "PUT", body: file });
+  );
+  await assertOk(urlRes, "Getting an upload URL");
+  const { uploadUrl, key } = await urlRes.json();
+
+  const putRes = await fetch(uploadUrl, { method: "PUT", body: file });
+  await assertOk(putRes, "Uploading the file to S3");
+
   return { key };
 }

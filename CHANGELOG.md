@@ -29,12 +29,18 @@ and this project uses [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.P
 - `frontend/`: a loading state while a fetch is in flight, an error message if a fetch
   fails, and a receipt detail view (click a row to see `rawText` and the rest of the
   fields).
+- `scripts/smoke_test.py`: an end-to-end smoke test against a real deployed API (not
+  the moto-mocked `pytest` suite) — uploads a test image through the real pipeline and
+  reports exactly which step failed and why.
 
 ### Changed
 
 - `template.yaml`: pinned every Lambda's execution role to the AWS Academy Learner Lab's
   `LabRole` instead of per-function SAM-managed policies/roles, since Learner Lab accounts
   block `iam:CreateRole`.
+- `frontend/apiClient.js` and `frontend/app.js`: failed requests now surface the real HTTP
+  status and response body (e.g. "Upload failed: 403 Forbidden — ...") instead of a generic
+  "try again" message, so a broken upload is diagnosable from the UI alone.
 
 ## [0.1.0] - 2026-10-13
 
