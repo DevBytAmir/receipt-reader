@@ -20,7 +20,14 @@ def extract_summary_field(expense_document: dict, field_type: str) -> Optional[s
     Returns:
         The field's value, or None if that type isn't present.
     """
-    raise NotImplementedError
+    for field in expense_document.get("SummaryFields", []):
+        type_info = field.get("Type", {})
+        label = type_info.get("Text")
+
+        if label == field_type:
+            value_info = field.get("ValueDetection", {})
+            return value_info.get("Text")
+    return None
 
 
 def parse_expense_response(textract_response: dict) -> dict:
@@ -43,4 +50,30 @@ def parse_expense_response(textract_response: dict) -> dict:
                 used as a fallback for free-text search,
         }
     """
-    raise NotImplementedError
+    expense_documents = textract_response.get("ExpenseDocuments") or [{}]
+    expense_document = expense_documents[0]
+
+    vendor = extract_summary_field(expense_document, "VENDOR_NAME")
+    date = extract_summary_field(expense_document, "INVOICE_RECEIPT_DATE")
+    total_text = extract_summary_field(expense_document, "TOTAL")
+
+    total = None
+    if total_text is not None:
+        try:
+            total = float(total_text)
+        except ValueError:
+            total = None
+
+    lines = [
+        block.get("Text", "")
+        for block in expense_document.get("Blocks", [])
+        if block.get("BlockType") == "LINE"
+    ]
+    raw_text = "\n".join(lines)
+
+    return {
+        "vendor": vendor,
+        "date": date,
+        "total": total,
+        "raw_text": raw_text,
+    }

@@ -15,6 +15,8 @@ and this project uses [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.P
   shaped like the real API responses, so it runs and demos with no backend deployed.
   `frontend/apiClient.js` is the single swap point for wiring it to the real API once
   it's deployed.
+- `src/common/textract_client.py` and `src/common/textract_parser.py`: implemented
+  `call_textract_analyze_expense` and `parse_expense_response`/`extract_summary_field`.
 
 ## [0.1.0] - 2026-10-13
 
