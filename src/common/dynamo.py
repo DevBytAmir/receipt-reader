@@ -6,10 +6,12 @@ without setting env vars.
 """
 
 from typing import Optional
+
 import boto3
 from boto3.dynamodb.conditions import Key
 
 dynamodb = boto3.resource("dynamodb")
+
 
 def put_receipt(table_name: str, receipt: dict) -> None:
     """Writes one receipt item to DynamoDB.
@@ -45,6 +47,7 @@ def get_receipt(table_name: str, receipt_id: str) -> Optional[dict]:
     response = table.get_item(Key={"receiptId": receipt_id})
     return response.get("Item")
 
+
 def list_receipts(table_name: str, limit: int = 20, cursor: Optional[str] = None) -> dict:
     """Returns a page of receipts, most recently created first.
 
@@ -67,6 +70,7 @@ def list_receipts(table_name: str, limit: int = 20, cursor: Optional[str] = None
 
     response = table.scan(**scan_kwargs)
     items = response.get("Items", [])
+    items.sort(key=lambda item: item.get("createdAt", ""), reverse=True)
 
     last_evaluated_key = response.get("LastEvaluatedKey")
     next_cursor = last_evaluated_key.get("receiptId") if last_evaluated_key else None
