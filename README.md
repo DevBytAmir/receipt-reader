@@ -95,6 +95,12 @@ sam build
 sam deploy --guided
 ```
 
+`template.yaml` pins every Lambda's execution role to `LabRole` (via the `AWS::AccountId`
+pseudo parameter), since this was built against an AWS Academy Learner Lab account, which
+blocks `iam:CreateRole` and so can't use SAM's default per-function auto-generated roles.
+Outside a Learner Lab, swap that `Role:` override in `Globals.Function` back out for
+per-function `Policies` (`S3ReadPolicy`, `DynamoDBWritePolicy`, etc.) for least privilege.
+
 The frontend runs against mock data out of the box, no backend needed. ES modules don't
 load over `file://`, so serve it instead of opening the HTML file directly:
 
