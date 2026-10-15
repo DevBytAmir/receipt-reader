@@ -1,38 +1,64 @@
-# this cleans up AWS's answer:
+"""Turns a raw Textract AnalyzeExpense response into the flat fields we
+store. No AWS calls here, just dict parsing, tested against the fixtures
+in tests/fixtures/.
+"""
 
 from typing import Optional
 
-def extract_summary_field(expense_document: dict, field_type: str) -> Optional[str]:
-# the expense_document = receipt in shape of dictionary. 
-# field_type = label of the field we want to get. eg. "RECEIPT_DATE".
-# returns value of the field if it exists, or returns None (returns "01.12.26", if looking for date).
 
-    for field in expense_document.get("SummaryFields", []): 
-    #looping through all the fields in the receipt:
-        type_info = field.get("Type", {})   # e.g. {"Text": "TOTAL"}
-        label = type_info.get("Text")       # e.g. "TOTAL"
-        
+def extract_summary_field(expense_document: dict, field_type: str) -> Optional[str]:
+    """Pulls one SummaryField's value out of an ExpenseDocument.
+
+    SummaryFields is a list of dicts like:
+        {"Type": {"Text": "VENDOR_NAME"}, "ValueDetection": {"Text": "Trader Joe's"}}
+
+    Args:
+        expense_document: one entry from ExpenseDocuments.
+        field_type: the Type.Text to match, e.g. "VENDOR_NAME", "TOTAL",
+            "INVOICE_RECEIPT_DATE".
+
+    Returns:
+        The field's value, or None if that type isn't present.
+    """
+    for field in expense_document.get("SummaryFields", []):
+        type_info = field.get("Type", {})
+        label = type_info.get("Text")
+
         if label == field_type:
             value_info = field.get("ValueDetection", {})
-            value = value_info.get("Text")
-            # if the field_type matches the field in the receipt -returns its value.
-            return value
-    return None 
+            return value_info.get("Text")
+    return None
 
 
 def parse_expense_response(textract_response: dict) -> dict:
-    #returns Python dictionary with the  keys: vendor, date, total, raw_text.
+    """Parses a raw analyze_expense response into our receipt shape.
+
+    Only reads the first entry in ExpenseDocuments, we only ever upload
+    one receipt per file.
+
+    Args:
+        textract_response: dict returned by
+            textract_client.call_textract_analyze_expense.
+
+    Returns:
+        {
+            "vendor": str or None,
+            "date": str or None, (unparsed, whatever Textract detected),
+            "total": float or None (plain float, DynamoDB's Decimal
+                conversion happens later in ingest/handler.py),
+            "raw_text": str, every detected line joined with newlines,
+                used as a fallback for free-text search,
+        }
+    """
     expense_documents = textract_response.get("ExpenseDocuments") or [{}]
     expense_document = expense_documents[0]
 
-    #get all fields one by one:
     vendor = extract_summary_field(expense_document, "VENDOR_NAME")
     date = extract_summary_field(expense_document, "INVOICE_RECEIPT_DATE")
     total_text = extract_summary_field(expense_document, "TOTAL")
-    total = None
 
+    total = None
     if total_text is not None:
-    # makes number out of the string "total"
         try:
             total = float(total_text)
         except ValueError:
@@ -43,7 +69,6 @@ def parse_expense_response(textract_response: dict) -> dict:
         for block in expense_document.get("Blocks", [])
         if block.get("BlockType") == "LINE"
     ]
-
     raw_text = "\n".join(lines)
 
     return {
