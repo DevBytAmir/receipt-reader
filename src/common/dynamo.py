@@ -61,7 +61,24 @@ def list_receipts(table_name: str, limit: int = 20, cursor: Optional[str] = None
         {"items": [...], "cursor": str or None}. cursor is None once
         there are no more pages.
     """
-    raise NotImplementedError
+
+    table = dynamodb.Table(table_name)
+    scan_kwargs = {"Limit": limit}
+
+    if cursor:
+        scan_kwargs["ExclusiveStartKey"] = {"receiptId": cursor}
+
+    response = table.scan(**scan_kwargs)
+    items = response.get("Items", [])
+    items.sort(key=lambda item: item.get("createdAt", ""), reverse=True)
+
+    last_evaluated_key = response.get("LastEvaluatedKey")
+    next_cursor = last_evaluated_key.get("receiptId") if last_evaluated_key else None
+
+    return {
+        "items": items,
+        "cursor": next_cursor
+    }
 
 
 def query_by_vendor(table_name: str, vendor: str) -> list:
@@ -74,4 +91,11 @@ def query_by_vendor(table_name: str, vendor: str) -> list:
     Returns:
         Matching receipts, newest first.
     """
-    raise NotImplementedError
+
+    table = dynamodb.Table(table_name)
+    response = table.query(
+        IndexName="vendor-date-index",
+        KeyConditionExpression=Key("vendor").eq(vendor),
+        ScanIndexForward=False
+    )
+    return response.get("Items", [])
