@@ -2,10 +2,18 @@
 
 import json
 import os
+from decimal import Decimal
 
 from src.common import dynamo
 
 TABLE_NAME = os.environ.get("RECEIPTS_TABLE_NAME", "")
+
+
+def _json_default(value):
+    """Convert DynamoDB Decimal values into JSON-compatible numbers."""
+    if isinstance(value, Decimal):
+        return float(value)
+    raise TypeError(f"Object of type {type(value).__name__} is not JSON serializable")
 
 
 def lambda_handler(event, context):
@@ -26,4 +34,38 @@ def lambda_handler(event, context):
     Items coming back from DynamoDB have total as a decimal.Decimal,
     same json.dumps default= fix as get_receipt's handler.
     """
-    raise NotImplementedError
+    query_params = event.get("queryStringParameters") or {}
+
+    vendor = query_params.get("vendor")
+
+    if vendor is not None:
+        items = dynamo.query_by_vendor(TABLE_NAME, vendor)
+
+        return {
+            "statusCode": 200,
+            "body": json.dumps({"items": items}, default=_json_default),
+        }
+
+    raw_limit = query_params.get("limit", "20")
+    cursor = query_params.get("cursor")
+
+    try:
+        limit = int(raw_limit)
+        if limit < 1:
+            raise ValueError
+    except (TypeError, ValueError):
+        return {
+            "statusCode": 400,
+            "body": json.dumps({"error": "limit must be a positive integer"}),
+        }
+
+    result = dynamo.list_receipts(
+        TABLE_NAME,
+        limit=limit,
+        cursor=cursor,
+    )
+
+    return {
+        "statusCode": 200,
+        "body": json.dumps(result, default=_json_default),
+    }
