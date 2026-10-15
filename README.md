@@ -101,6 +101,17 @@ blocks `iam:CreateRole` and so can't use SAM's default per-function auto-generat
 Outside a Learner Lab, drop that `Role:` line from each function and add per-function
 `Policies` (`S3ReadPolicy`, `DynamoDBWritePolicy`, etc.) instead, for least privilege.
 
+Once deployed, verify the real pipeline end to end (not the mocked `pytest` suite): set
+`API_BASE_URL` at the top of `scripts/smoke_test.py` to your real API Gateway URL, then run:
+
+```bash
+python scripts/smoke_test.py
+```
+
+It uploads a tiny test image through the real `/upload-url` and S3, waits for the ingest
+Lambda to process it, and prints exactly which step failed (and the ingest Lambda's own
+error message, if any) instead of a generic failure.
+
 The frontend runs against mock data out of the box, no backend needed. ES modules don't
 load over `file://`, so serve it instead of opening the HTML file directly:
 

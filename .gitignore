@@ -21,3 +21,6 @@ samconfig.toml
 Thumbs.db
 .vscode/
 .idea/
+
+.aws-creds
+frontend/config.js

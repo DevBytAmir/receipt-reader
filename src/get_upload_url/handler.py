@@ -10,9 +10,10 @@ import os
 import uuid
 
 import boto3
+from botocore.client import Config
 
 BUCKET_NAME = os.environ.get("RECEIPTS_BUCKET_NAME", "")
-s3 = boto3.client("s3")
+s3 = boto3.client("s3", config=Config(signature_version="s3v4"))
 
 
 def lambda_handler(event, context):
@@ -44,6 +45,12 @@ def lambda_handler(event, context):
 
     return {
         "statusCode": 200,
+        "headers": {
+            "Content-Type": "application/json",
+            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Allow-Headers": "*",
+            "Access-Control-Allow-Methods": "GET,OPTIONS",
+        },
         "body": json.dumps({"uploadUrl": url, "key": key}),
     }
 

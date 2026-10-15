@@ -62,3 +62,42 @@ def test_lambda_handler_writes_failed_status_on_textract_error(mock_textract, re
     items = table.scan()["Items"]
     assert len(items) == 1
     assert items[0]["status"] == "FAILED"
+
+
+@patch("src.ingest.handler.call_textract_analyze_expense")
+def test_lambda_handler_writes_processed_receipt_with_missing_fields(mock_textract, receipts_table, receipts_bucket, monkeypatch):
+    monkeypatch.setattr("src.ingest.handler.TABLE_NAME", receipts_table)
+    mock_textract.return_value = load_fixture("sample_textract_response_missing_fields.json")
+    event = s3_event(receipts_bucket, "raw/receipt-missing.jpg")
+
+    lambda_handler(event, context=None)
+
+    import boto3
+
+    table = boto3.resource("dynamodb", region_name="us-east-1").Table(receipts_table)
+    items = table.scan()["Items"]
+    assert len(items) == 1
+    assert items[0]["status"] == "PROCESSED"
+    assert items[0]["vendor"] == "???"
+    assert "date" not in items[0]
+    assert "total" not in items[0]
+
+
+@patch("src.ingest.handler.call_textract_analyze_expense")
+def test_lambda_handler_writes_processed_receipt_with_empty_fields(mock_textract, receipts_table, receipts_bucket, monkeypatch):
+    monkeypatch.setattr("src.ingest.handler.TABLE_NAME", receipts_table)
+    mock_textract.return_value = {"ExpenseDocuments": [{"SummaryFields": [], "LineItemGroups": [], "Blocks": []}]}
+    event = s3_event(receipts_bucket, "raw/receipt-empty.png")
+
+    lambda_handler(event, context=None)
+
+    import boto3
+
+    table = boto3.resource("dynamodb", region_name="us-east-1").Table(receipts_table)
+    items = table.scan()["Items"]
+    assert len(items) == 1
+    assert items[0]["status"] == "PROCESSED"
+    assert "vendor" not in items[0]
+    assert "date" not in items[0]
+    assert "total" not in items[0]
+

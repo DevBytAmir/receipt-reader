@@ -47,3 +47,34 @@ def test_query_by_vendor_matches_exact_vendor(receipts_table):
 
     assert len(result) == 1
     assert result[0]["vendor"] == "Trader Joe's"
+
+
+def test_query_by_vendor_is_case_insensitive(receipts_table):
+    put_receipt(receipts_table, SAMPLE_RECEIPT)
+    other_receipt = {**SAMPLE_RECEIPT, "receiptId": "2222", "vendor": "Costco"}
+    put_receipt(receipts_table, other_receipt)
+
+    result = query_by_vendor(receipts_table, "  trader joe's  ")
+
+    assert len(result) == 1
+    assert result[0]["vendor"] == "Trader Joe's"
+
+
+def test_put_receipt_with_none_fields_omits_them_for_gsi(receipts_table):
+    item_with_none = {
+        "receiptId": "33333333-3333-3333-3333-333333333333",
+        "s3Key": "raw/receipt-none.jpg",
+        "vendor": None,
+        "date": None,
+        "total": None,
+        "rawText": "",
+        "status": "PROCESSED",
+        "createdAt": "2026-09-14T12:00:00Z",
+    }
+    put_receipt(receipts_table, item_with_none)
+
+    result = get_receipt(receipts_table, item_with_none["receiptId"])
+    assert result is not None
+    assert result["status"] == "PROCESSED"
+    assert "vendor" not in result
+    assert "date" not in result

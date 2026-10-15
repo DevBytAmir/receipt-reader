@@ -6,6 +6,20 @@ in tests/fixtures/.
 from typing import Optional
 
 
+def _find_value_detection(expense_document: dict, field_type: str) -> Optional[dict]:
+    """Finds one SummaryField's ValueDetection dict by Type.Text.
+
+    Shared by extract_summary_field (plain text) and parse_expense_response's
+    date handling (which also wants ValueDetection.NormalizedValue, not just
+    the raw OCR text).
+    """
+    for field in expense_document.get("SummaryFields", []):
+        type_info = field.get("Type", {})
+        if type_info.get("Text") == field_type:
+            return field.get("ValueDetection", {})
+    return None
+
+
 def extract_summary_field(expense_document: dict, field_type: str) -> Optional[str]:
     """Pulls one SummaryField's value out of an ExpenseDocument.
 
@@ -18,16 +32,14 @@ def extract_summary_field(expense_document: dict, field_type: str) -> Optional[s
             "INVOICE_RECEIPT_DATE".
 
     Returns:
-        The field's value, or None if that type isn't present.
+        The field's value, stripped of surrounding whitespace, or None if
+        that type isn't present or has no text.
     """
-    for field in expense_document.get("SummaryFields", []):
-        type_info = field.get("Type", {})
-        label = type_info.get("Text")
-
-        if label == field_type:
-            value_info = field.get("ValueDetection", {})
-            return value_info.get("Text")
-    return None
+    value_info = _find_value_detection(expense_document, field_type)
+    if value_info is None:
+        return None
+    text = value_info.get("Text")
+    return text.strip() if text else None
 
 
 def parse_expense_response(textract_response: dict) -> dict:
@@ -43,7 +55,8 @@ def parse_expense_response(textract_response: dict) -> dict:
     Returns:
         {
             "vendor": str or None,
-            "date": str or None, (unparsed, whatever Textract detected),
+            "date": str or None, ISO "YYYY-MM-DD" when Textract could
+                normalize it, otherwise whatever raw text it detected,
             "total": float or None (plain float, DynamoDB's Decimal
                 conversion happens later in ingest/handler.py),
             "raw_text": str, every detected line joined with newlines,
@@ -54,13 +67,25 @@ def parse_expense_response(textract_response: dict) -> dict:
     expense_document = expense_documents[0]
 
     vendor = extract_summary_field(expense_document, "VENDOR_NAME")
-    date = extract_summary_field(expense_document, "INVOICE_RECEIPT_DATE")
     total_text = extract_summary_field(expense_document, "TOTAL")
+
+    # Textract fills in NormalizedValue for a date field when it can parse
+    # one, as "YYYY-MM-DDTHH:MM:SS" regardless of how the receipt printed
+    # it ("9/14/26", "Sep 14 2026", ...). Prefer that over the raw OCR text
+    # so dates are consistent; fall back to the raw text if Textract
+    # couldn't normalize it.
+    date_detection = _find_value_detection(expense_document, "INVOICE_RECEIPT_DATE")
+    date = None
+    if date_detection is not None:
+        normalized = (date_detection.get("NormalizedValue") or {}).get("Value")
+        date = normalized.split("T")[0] if normalized else date_detection.get("Text")
+        date = date.strip() if date else None
 
     total = None
     if total_text is not None:
         try:
-            total = float(total_text)
+            cleaned = total_text.replace("$", "").replace("€", "").replace("£", "").replace(",", "").strip()
+            total = float(cleaned)
         except ValueError:
             total = None
 
