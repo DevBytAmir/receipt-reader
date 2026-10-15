@@ -27,7 +27,8 @@ def put_receipt(table_name: str, receipt: dict) -> None:
     a decimal.Decimal by the time it gets here, that conversion happens
     in ingest/handler.py's build_receipt_item, not here.
     """
-    raise NotImplementedError
+    table = dynamodb.Table(table_name)
+    table.put_item(Item=receipt)
 
 
 def get_receipt(table_name: str, receipt_id: str) -> Optional[dict]:
@@ -42,7 +43,9 @@ def get_receipt(table_name: str, receipt_id: str) -> Optional[dict]:
         back as a decimal.Decimal, that's just what boto3 returns for
         DynamoDB number attributes.
     """
-    raise NotImplementedError
+    table = dynamodb.Table(table_name)
+    response = table.get_item(Key={"receiptId": receipt_id})
+    return response.get("Item")
 
 
 def list_receipts(table_name: str, limit: int = 20, cursor: Optional[str] = None) -> dict:
