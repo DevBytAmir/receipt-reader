@@ -9,20 +9,21 @@ Description: Receipt reader - S3 upload -> Textract -> DynamoDB, with a small RE
 # dependency and refuse to deploy. A plain string breaks the loop.
 # Bucket names must be lowercase, so use a lowercase stack name.
 #
-# Role is pinned to the AWS Academy Learner Lab's pre-existing LabRole
-# instead of letting SAM generate a per-function execution role: Learner
-# Lab accounts block iam:CreateRole, so SAM's default behavior (and any
-# per-function Policies, which only make sense paired with a SAM-managed
-# role) would fail to deploy. LabRole already has the permissions these
-# functions need. Outside a Learner Lab, swap this back to per-function
-# Policies (S3ReadPolicy, DynamoDBWritePolicy, etc.) for least privilege.
+# Each function below sets Role explicitly to the AWS Academy Learner Lab's
+# pre-existing LabRole instead of letting SAM generate a per-function
+# execution role: Learner Lab accounts block iam:CreateRole, so SAM's
+# default behavior (and any per-function Policies, which only make sense
+# paired with a SAM-managed role) would fail to deploy. LabRole already has
+# the permissions these functions need. Role isn't a supported Globals.Function
+# property, so it has to be repeated on each function. Outside a Learner Lab,
+# drop Role and add per-function Policies (S3ReadPolicy, DynamoDBWritePolicy,
+# etc.) instead, for least privilege.
 Globals:
   Function:
     Runtime: python3.13
     CodeUri: .
     Timeout: 10
     MemorySize: 256
-    Role: !Sub "arn:aws:iam::${AWS::AccountId}:role/LabRole"
     Environment:
       Variables:
         RECEIPTS_TABLE_NAME: !Ref ReceiptsTable
@@ -74,6 +75,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       Handler: src.ingest.handler.lambda_handler
+      Role: !Sub "arn:aws:iam::${AWS::AccountId}:role/LabRole"
       # Textract AnalyzeExpense regularly takes several seconds.
       Timeout: 60
       Events:
@@ -87,6 +89,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       Handler: src.get_upload_url.handler.lambda_handler
+      Role: !Sub "arn:aws:iam::${AWS::AccountId}:role/LabRole"
       Events:
         GetUploadUrl:
           Type: Api
@@ -99,6 +102,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       Handler: src.get_receipt.handler.lambda_handler
+      Role: !Sub "arn:aws:iam::${AWS::AccountId}:role/LabRole"
       Events:
         GetReceipt:
           Type: Api
@@ -111,6 +115,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       Handler: src.list_search.handler.lambda_handler
+      Role: !Sub "arn:aws:iam::${AWS::AccountId}:role/LabRole"
       Events:
         ListReceipts:
           Type: Api
