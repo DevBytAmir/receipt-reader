@@ -5,6 +5,7 @@ file straight to S3, instead of routing the bytes through API Gateway
 and this Lambda.
 """
 
+import json
 import os
 import uuid
 
@@ -25,4 +26,24 @@ def lambda_handler(event, context):
         API Gateway proxy response: {"statusCode": 200, "body": "<json>"}
         where the JSON body is {"uploadUrl": "...", "key": "..."}.
     """
-    raise NotImplementedError
+    params = event.get("queryStringParameters") or {}
+    file_name = params.get("fileName") if isinstance(params, dict) else None
+
+    ext = "bin"
+    if file_name and "." in file_name:
+        candidate = file_name.rsplit(".", 1)[1].strip()
+        if candidate:
+            ext = candidate
+
+    key = f"raw/{uuid.uuid4()}.{ext}"
+    url = s3.generate_presigned_url(
+        "put_object",
+        Params={"Bucket": BUCKET_NAME, "Key": key},
+        ExpiresIn=300,
+    )
+
+    return {
+        "statusCode": 200,
+        "body": json.dumps({"uploadUrl": url, "key": key}),
+    }
+
