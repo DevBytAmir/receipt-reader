@@ -8,12 +8,21 @@ Description: Receipt reader - S3 upload -> Textract -> DynamoDB, with a small RE
 # also used !Ref ReceiptsBucket, CloudFormation would see a circular
 # dependency and refuse to deploy. A plain string breaks the loop.
 # Bucket names must be lowercase, so use a lowercase stack name.
+#
+# Role is pinned to the AWS Academy Learner Lab's pre-existing LabRole
+# instead of letting SAM generate a per-function execution role: Learner
+# Lab accounts block iam:CreateRole, so SAM's default behavior (and any
+# per-function Policies, which only make sense paired with a SAM-managed
+# role) would fail to deploy. LabRole already has the permissions these
+# functions need. Outside a Learner Lab, swap this back to per-function
+# Policies (S3ReadPolicy, DynamoDBWritePolicy, etc.) for least privilege.
 Globals:
   Function:
     Runtime: python3.13
     CodeUri: .
     Timeout: 10
     MemorySize: 256
+    Role: !Sub "arn:aws:iam::${AWS::AccountId}:role/LabRole"
     Environment:
       Variables:
         RECEIPTS_TABLE_NAME: !Ref ReceiptsTable
@@ -67,15 +76,6 @@ Resources:
       Handler: src.ingest.handler.lambda_handler
       # Textract AnalyzeExpense regularly takes several seconds.
       Timeout: 60
-      Policies:
-        - Statement:
-            - Effect: Allow
-              Action: textract:AnalyzeExpense
-              Resource: "*"
-        - S3ReadPolicy:
-            BucketName: !Sub "${AWS::StackName}-receipts-${AWS::AccountId}"
-        - DynamoDBWritePolicy:
-            TableName: !Ref ReceiptsTable
       Events:
         ReceiptUploaded:
           Type: S3
@@ -87,9 +87,6 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       Handler: src.get_upload_url.handler.lambda_handler
-      Policies:
-        - S3WritePolicy:
-            BucketName: !Ref ReceiptsBucket
       Events:
         GetUploadUrl:
           Type: Api
@@ -102,9 +99,6 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       Handler: src.get_receipt.handler.lambda_handler
-      Policies:
-        - DynamoDBReadPolicy:
-            TableName: !Ref ReceiptsTable
       Events:
         GetReceipt:
           Type: Api
@@ -117,10 +111,6 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       Handler: src.list_search.handler.lambda_handler
-      Policies:
-        # Also covers the table's indexes, so Query on vendor-date-index works.
-        - DynamoDBReadPolicy:
-            TableName: !Ref ReceiptsTable
       Events:
         ListReceipts:
           Type: Api
