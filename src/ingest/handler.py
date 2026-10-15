@@ -3,6 +3,7 @@
 Flow: S3 event -> Textract -> parse fields -> write to DynamoDB.
 """
 
+from decimal import Decimal
 import os
 import uuid
 from datetime import datetime, timezone
@@ -29,7 +30,23 @@ def build_receipt_item(s3_key: str, parsed_fields: dict) -> dict:
     decimal.Decimal instead, convert with Decimal(str(total)), not
     Decimal(total) directly, that keeps float rounding errors.
     """
-    raise NotImplementedError
+    total = parsed_fields.get("total")
+    total_decimal = Decimal(str(total)) if total is not None else None
+
+    raw_text = parsed_fields.get("rawText")
+    if raw_text is None:
+        raw_text = parsed_fields.get("raw_text", "")
+
+    return {
+        "receiptId": str(uuid.uuid4()),
+        "s3Key": s3_key,
+        "vendor": parsed_fields.get("vendor"),
+        "date": parsed_fields.get("date"),
+        "total": total_decimal,
+        "rawText": raw_text,
+        "status": "PROCESSED",
+        "createdAt": datetime.now(timezone.utc).isoformat(),
+    }
 
 
 def lambda_handler(event, context):
@@ -46,4 +63,20 @@ def lambda_handler(event, context):
     status "FAILED" and an "error" field instead of letting the
     exception bubble up and fail the whole invocation.
     """
-    raise NotImplementedError
+    for record in event.get("Records", []):
+        bucket = record["s3"]["bucket"]["name"]
+        key = record["s3"]["object"]["key"]
+        try:
+            raw_response = call_textract_analyze_expense(bucket, key)
+            parsed_fields = parse_expense_response(raw_response)
+            item = build_receipt_item(key, parsed_fields)
+        except Exception as e:
+            item = {
+                "receiptId": str(uuid.uuid4()),
+                "s3Key": key,
+                "status": "FAILED",
+                "error": str(e),
+                "createdAt": datetime.now(timezone.utc).isoformat(),
+            }
+        dynamo.put_receipt(TABLE_NAME, item)
+
