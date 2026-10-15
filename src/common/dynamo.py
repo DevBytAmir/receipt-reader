@@ -14,35 +14,19 @@ dynamodb = boto3.resource("dynamodb")
 
 
 def put_receipt(table_name: str, receipt: dict) -> None:
-    """Writes one receipt item to DynamoDB.
 
-    Args:
-        table_name: the Receipts table name.
-        receipt: must already contain receiptId, s3Key, vendor, date,
-            total, rawText, status, createdAt. This function doesn't add
-            or validate fields, just writes what it's given.
 
-    boto3's DynamoDB resource rejects plain Python floats ("Float types
-    are not supported. Use Decimal types instead."). total needs to be
-    a decimal.Decimal by the time it gets here, that conversion happens
-    in ingest/handler.py's build_receipt_item, not here.
-    """
-    raise NotImplementedError
+    """Inserts a receipt into the Receipts table."""
+    table = dynamodb.Table(table_name)
+    table.put_item(Item=receipt)
 
 
 def get_receipt(table_name: str, receipt_id: str) -> Optional[dict]:
-    """Fetches one receipt by its receiptId.
+    """Gets a receipt from the Receipts table."""
 
-    Args:
-        table_name: the Receipts table name.
-        receipt_id: the receipt's primary key.
-
-    Returns:
-        The item as a dict, or None if it doesn't exist. total comes
-        back as a decimal.Decimal, that's just what boto3 returns for
-        DynamoDB number attributes.
-    """
-    raise NotImplementedError
+    table = dynamodb.Table(table_name)
+    response = table.get_item(Key={"receiptId": receipt_id})
+    return response.get("Item")
 
 
 def list_receipts(table_name: str, limit: int = 20, cursor: Optional[str] = None) -> dict:
