@@ -32,6 +32,7 @@
           <button id="search-button">Search</button>
         </div>
       </div>
+      <p id="receipts-error" class="error-text" hidden></p>
       <table>
         <thead>
           <tr>
@@ -45,6 +46,17 @@
       </table>
     </section>
   </main>
+
+  <div id="detail-overlay" class="detail-overlay" hidden>
+    <div class="detail-panel">
+      <div class="detail-head">
+        <h2>Receipt detail</h2>
+        <button id="detail-close" class="detail-close" aria-label="Close">&times;</button>
+      </div>
+      <dl id="detail-fields" class="detail-fields"></dl>
+      <pre id="detail-raw-text" class="detail-raw-text"></pre>
+    </div>
+  </div>
 
   <script type="module" src="app.js"></script>
 </body>

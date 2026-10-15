@@ -23,6 +23,12 @@ and this project uses [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.P
 - `src/common/dynamo.py`: implemented `list_receipts` and `query_by_vendor`.
 - `src/get_receipt/handler.py` and `src/list_search/handler.py`: implemented
   `lambda_handler` for both, completing the API Lambdas.
+- `template.yaml`: SAM template defining the S3 bucket, DynamoDB table (with the
+  `vendor-date-index` GSI), API Gateway, and all four Lambdas with their IAM policies
+  and triggers. Run `sam build && sam deploy --guided` to deploy.
+- `frontend/`: a loading state while a fetch is in flight, an error message if a fetch
+  fails, and a receipt detail view (click a row to see `rawText` and the rest of the
+  fields).
 
 ## [0.1.0] - 2026-10-13
 
