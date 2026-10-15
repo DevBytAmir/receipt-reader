@@ -18,6 +18,8 @@ and this project uses [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.P
 - `src/common/textract_client.py` and `src/common/textract_parser.py`: implemented
   `call_textract_analyze_expense` and `parse_expense_response`/`extract_summary_field`.
 - `src/common/dynamo.py`: implemented `put_receipt` and `get_receipt`.
+- `src/ingest/handler.py`: implemented `build_receipt_item` and `lambda_handler` for the
+  receipt ingestion pipeline.
 
 ## [0.1.0] - 2026-10-13
 
