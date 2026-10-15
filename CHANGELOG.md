@@ -21,6 +21,8 @@ and this project uses [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.P
 - `src/ingest/handler.py`: implemented `build_receipt_item` and `lambda_handler` for the
   receipt ingestion pipeline.
 - `src/common/dynamo.py`: implemented `list_receipts` and `query_by_vendor`.
+- `src/get_receipt/handler.py` and `src/list_search/handler.py`: implemented
+  `lambda_handler` for both, completing the API Lambdas.
 
 ## [0.1.0] - 2026-10-13
 

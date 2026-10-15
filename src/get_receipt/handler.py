@@ -17,7 +17,20 @@ def _json_default(value):
 
 
 def lambda_handler(event, context):
-    """Look up one receipt by its ID and return an API Gateway response."""
+    """Looks up one receipt by the {id} path parameter.
+
+    Read the id from event["pathParameters"]["id"], fetch it with
+    dynamo.get_receipt, return it as JSON.
+
+    Returns:
+        API Gateway proxy response: {"statusCode": int, "body": "<json>"}
+        200 with the receipt if found, 404 with {"error": "receipt not
+        found"} if not.
+
+    dynamo.get_receipt returns total as a decimal.Decimal, and
+    json.dumps can't serialize that on its own. Pass a default=
+    function that converts Decimal to float.
+    """
     path_parameters = event.get("pathParameters") or {}
     receipt_id = path_parameters.get("id")
 
