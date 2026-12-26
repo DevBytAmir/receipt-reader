@@ -3,15 +3,26 @@
 Each function takes the table name, so tests can point it at a moto table.
 """
 
+import base64
+import json
+
 import boto3
+from boto3.dynamodb.conditions import Key
 
 dynamodb = boto3.resource("dynamodb")
 
 
+# Every receipt carries the same listKey, so the created-at-index holds them all
+# in one partition sorted by createdAt, which is what lets the list run newest first.
+LIST_KEY = "RECEIPT"
+LIST_INDEX = "created-at-index"
+
+
 def put_receipt(table_name: str, receipt: dict) -> None:
-    """Writes a receipt as given. None fields are left out: DynamoDB rejects NULL for index keys."""
+    """Writes a receipt, leaving out None fields, and adds the listKey the list index needs."""
     table = dynamodb.Table(table_name)
     item = {k: v for k, v in receipt.items() if v is not None}
+    item["listKey"] = LIST_KEY
     table.put_item(Item=item)
 
 
@@ -22,23 +33,40 @@ def get_receipt(table_name: str, receipt_id: str) -> dict | None:
     return response.get("Item")
 
 
+def encode_cursor(last_key: dict) -> str:
+    """Turns DynamoDB's LastEvaluatedKey into an opaque cursor for the next page."""
+    return base64.urlsafe_b64encode(json.dumps(last_key).encode()).decode()
+
+
+def decode_cursor(cursor: str) -> dict:
+    """Reads a cursor from encode_cursor back, raising ValueError for anything else."""
+    try:
+        last_key = json.loads(base64.urlsafe_b64decode(cursor.encode()))
+    except (ValueError, TypeError) as e:
+        raise ValueError("invalid cursor") from e
+    if not isinstance(last_key, dict) or set(last_key) != {"receiptId", "listKey", "createdAt"}:
+        raise ValueError("invalid cursor")
+    return last_key
+
+
 def list_receipts(table_name: str, limit: int = 20, cursor: str | None = None) -> dict:
-    """Returns one page of receipts and the cursor for the next page, or None at the end."""
-
+    """Returns one page of receipts, newest first, and the cursor for the next page or None."""
     table = dynamodb.Table(table_name)
-    scan_kwargs = {"Limit": limit}
-
+    query_kwargs = {
+        "IndexName": LIST_INDEX,
+        "KeyConditionExpression": Key("listKey").eq(LIST_KEY),
+        "ScanIndexForward": False,
+        "Limit": limit,
+    }
     if cursor:
-        scan_kwargs["ExclusiveStartKey"] = {"receiptId": cursor}
+        query_kwargs["ExclusiveStartKey"] = decode_cursor(cursor)
 
-    response = table.scan(**scan_kwargs)
-    items = response.get("Items", [])
-    items.sort(key=lambda item: item.get("createdAt", ""), reverse=True)
-
-    last_evaluated_key = response.get("LastEvaluatedKey")
-    next_cursor = last_evaluated_key.get("receiptId") if last_evaluated_key else None
-
-    return {"items": items, "cursor": next_cursor}
+    response = table.query(**query_kwargs)
+    last_key = response.get("LastEvaluatedKey")
+    return {
+        "items": response.get("Items", []),
+        "cursor": encode_cursor(last_key) if last_key else None,
+    }
 
 
 def query_by_vendor(table_name: str, vendor: str) -> list:

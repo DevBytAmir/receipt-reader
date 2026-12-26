@@ -78,3 +78,21 @@ def test_put_receipt_with_none_fields_omits_them_for_gsi(receipts_table):
     assert result["status"] == "PROCESSED"
     assert "vendor" not in result
     assert "date" not in result
+
+
+def test_list_receipts_pages_through_every_receipt_newest_first(receipts_table):
+    for day in [3, 1, 5, 2, 4]:
+        put_receipt(
+            receipts_table,
+            {**SAMPLE_RECEIPT, "receiptId": f"r{day}", "createdAt": f"2026-10-0{day}T12:00:00Z"},
+        )
+
+    seen, cursor = [], None
+    while True:
+        page = list_receipts(receipts_table, limit=2, cursor=cursor)
+        seen += [item["receiptId"] for item in page["items"]]
+        cursor = page["cursor"]
+        if cursor is None:
+            break
+
+    assert seen == ["r5", "r4", "r3", "r2", "r1"]

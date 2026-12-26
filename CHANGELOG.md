@@ -54,6 +54,7 @@ and this project uses [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.P
 - The ingest Lambda decodes the S3 key from the upload event, so files whose names have spaces or special characters are read.
 - `GET /upload-url` only hands out a URL for a JPEG, PNG, PDF or TIFF file, the formats Textract reads, and answers 400 for anything else. The file picker offers the same types.
 - After an upload, the frontend and `scripts/smoke_test.py` wait for that one receipt by its id. Before, they looked for it in the first page of `GET /receipts` and could miss it once the table had more receipts. The receipt id now comes from the upload key, and `GET /upload-url` returns it.
+- `GET /receipts` lists receipts newest first across all pages, through a new `created-at-index`, instead of sorting each scanned page on its own. The cursor is an opaque token, `limit` must be between 1 and 100, and a bad cursor or limit answers 400. Receipts stored before this change have no `listKey` and do not appear in the list.
 
 ## [0.1.0] - 2026-10-13
 

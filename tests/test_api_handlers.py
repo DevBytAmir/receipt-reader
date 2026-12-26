@@ -103,3 +103,12 @@ def test_get_upload_url_rejects_an_unsupported_file_type(receipts_bucket, monkey
 
         assert response["statusCode"] == 400, file_name
         assert "error" in json.loads(response["body"])
+
+
+def test_list_search_rejects_a_bad_limit_or_cursor(receipts_table, monkeypatch):
+    monkeypatch.setattr("src.list_search.handler.TABLE_NAME", receipts_table)
+
+    for params in [{"limit": "0"}, {"limit": "101"}, {"limit": "ten"}, {"cursor": "not-a-cursor"}]:
+        response = list_search_handler({"queryStringParameters": params}, context=None)
+
+        assert response["statusCode"] == 400, params

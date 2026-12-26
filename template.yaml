@@ -53,6 +53,10 @@ Resources:
           AttributeType: S
         - AttributeName: date
           AttributeType: S
+        - AttributeName: listKey
+          AttributeType: S
+        - AttributeName: createdAt
+          AttributeType: S
       KeySchema:
         - AttributeName: receiptId
           KeyType: HASH
@@ -62,6 +66,15 @@ Resources:
             - AttributeName: vendor
               KeyType: HASH
             - AttributeName: date
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+        # Every item has listKey "RECEIPT", so this index lists them all by createdAt.
+        - IndexName: created-at-index
+          KeySchema:
+            - AttributeName: listKey
+              KeyType: HASH
+            - AttributeName: createdAt
               KeyType: RANGE
           Projection:
             ProjectionType: ALL

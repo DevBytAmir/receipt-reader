@@ -34,12 +34,7 @@ def aws():
 
 @pytest.fixture
 def receipts_table(aws):
-    """A fake DynamoDB table, same key schema as the real one.
-
-    Includes the vendor-date-index GSI that query_by_vendor queries
-    against, so this matches what template.yaml's ReceiptsTable needs to
-    look like once it's upgraded from SimpleTable to a full Table.
-    """
+    """A fake DynamoDB table with the same keys and indexes as template.yaml's ReceiptsTable."""
     table_name = "receipts-test"
     client = boto3.client("dynamodb", region_name="us-east-1")
     client.create_table(
@@ -49,6 +44,8 @@ def receipts_table(aws):
             {"AttributeName": "receiptId", "AttributeType": "S"},
             {"AttributeName": "vendor", "AttributeType": "S"},
             {"AttributeName": "date", "AttributeType": "S"},
+            {"AttributeName": "listKey", "AttributeType": "S"},
+            {"AttributeName": "createdAt", "AttributeType": "S"},
         ],
         GlobalSecondaryIndexes=[
             {
@@ -58,7 +55,15 @@ def receipts_table(aws):
                     {"AttributeName": "date", "KeyType": "RANGE"},
                 ],
                 "Projection": {"ProjectionType": "ALL"},
-            }
+            },
+            {
+                "IndexName": "created-at-index",
+                "KeySchema": [
+                    {"AttributeName": "listKey", "KeyType": "HASH"},
+                    {"AttributeName": "createdAt", "KeyType": "RANGE"},
+                ],
+                "Projection": {"ProjectionType": "ALL"},
+            },
         ],
         BillingMode="PAY_PER_REQUEST",
     )
