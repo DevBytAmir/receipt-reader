@@ -4,6 +4,7 @@ import os
 import uuid
 from datetime import UTC, datetime
 from decimal import Decimal
+from urllib.parse import unquote_plus
 
 from src.common import dynamo
 from src.common.textract_client import call_textract_analyze_expense
@@ -37,7 +38,8 @@ def lambda_handler(event, context):
     """Stores one item per uploaded file, marked FAILED if Textract or parsing fails."""
     for record in event.get("Records", []):
         bucket = record["s3"]["bucket"]["name"]
-        key = record["s3"]["object"]["key"]
+        # S3 events carry the key URL-encoded, with spaces as "+".
+        key = unquote_plus(record["s3"]["object"]["key"])
         try:
             raw_response = call_textract_analyze_expense(bucket, key)
             parsed_fields = parse_expense_response(raw_response)

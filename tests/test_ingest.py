@@ -109,3 +109,16 @@ def test_lambda_handler_writes_processed_receipt_with_empty_fields(
     assert "vendor" not in items[0]
     assert "date" not in items[0]
     assert "total" not in items[0]
+
+
+@patch("src.ingest.handler.call_textract_analyze_expense")
+def test_lambda_handler_decodes_the_s3_key(
+    mock_textract, receipts_table, receipts_bucket, monkeypatch
+):
+    monkeypatch.setattr("src.ingest.handler.TABLE_NAME", receipts_table)
+    mock_textract.return_value = load_fixture("sample_textract_response.json")
+    event = s3_event(receipts_bucket, "raw/my+receipt+%281%29.jpg")
+
+    lambda_handler(event, context=None)
+
+    mock_textract.assert_called_once_with(receipts_bucket, "raw/my receipt (1).jpg")
