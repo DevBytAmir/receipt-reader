@@ -29,6 +29,7 @@ def test_get_receipt_found(receipts_table, monkeypatch):
     assert response["headers"]["Access-Control-Allow-Origin"] == "*"
     body = json.loads(response["body"])
     assert body["vendor"] == "Trader Joe's"
+    assert body["total"] == 24.57
 
 
 def test_get_receipt_not_found(receipts_table, monkeypatch):

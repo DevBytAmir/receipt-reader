@@ -46,6 +46,7 @@ and this project uses [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.P
 - The Python code is formatted with ruff and passes its checks.
 - The code comments are short descriptions of what each module and function does, instead of the task notes left from the scaffold.
 - Messages in the app and the changelog no longer use em dashes.
+- The API Lambdas build their responses with one shared helper, `src/common/http.py`, instead of each repeating the CORS headers and the Decimal conversion.
 
 ### Fixed
 

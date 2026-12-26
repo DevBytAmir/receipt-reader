@@ -1,11 +1,12 @@
 """GET /upload-url: a presigned PUT URL, so the browser uploads straight to S3."""
 
-import json
 import os
 import uuid
 
 import boto3
 from botocore.client import Config
+
+from src.common.http import json_response
 
 BUCKET_NAME = os.environ.get("RECEIPTS_BUCKET_NAME", "")
 s3 = boto3.client("s3", config=Config(signature_version="s3v4"))
@@ -29,13 +30,4 @@ def lambda_handler(event, context):
         ExpiresIn=300,
     )
 
-    return {
-        "statusCode": 200,
-        "headers": {
-            "Content-Type": "application/json",
-            "Access-Control-Allow-Origin": "*",
-            "Access-Control-Allow-Headers": "*",
-            "Access-Control-Allow-Methods": "GET,OPTIONS",
-        },
-        "body": json.dumps({"uploadUrl": url, "key": key}),
-    }
+    return json_response(200, {"uploadUrl": url, "key": key})
