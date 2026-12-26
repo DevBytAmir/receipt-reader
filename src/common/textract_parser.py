@@ -3,10 +3,8 @@ store. No AWS calls here, just dict parsing, tested against the fixtures
 in tests/fixtures/.
 """
 
-from typing import Optional
 
-
-def _find_value_detection(expense_document: dict, field_type: str) -> Optional[dict]:
+def _find_value_detection(expense_document: dict, field_type: str) -> dict | None:
     """Finds one SummaryField's ValueDetection dict by Type.Text.
 
     Shared by extract_summary_field (plain text) and parse_expense_response's
@@ -20,7 +18,7 @@ def _find_value_detection(expense_document: dict, field_type: str) -> Optional[d
     return None
 
 
-def extract_summary_field(expense_document: dict, field_type: str) -> Optional[str]:
+def extract_summary_field(expense_document: dict, field_type: str) -> str | None:
     """Pulls one SummaryField's value out of an ExpenseDocument.
 
     SummaryFields is a list of dicts like:
@@ -84,7 +82,13 @@ def parse_expense_response(textract_response: dict) -> dict:
     total = None
     if total_text is not None:
         try:
-            cleaned = total_text.replace("$", "").replace("€", "").replace("£", "").replace(",", "").strip()
+            cleaned = (
+                total_text.replace("$", "")
+                .replace("€", "")
+                .replace("£", "")
+                .replace(",", "")
+                .strip()
+            )
             total = float(cleaned)
         except ValueError:
             total = None

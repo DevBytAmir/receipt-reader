@@ -3,10 +3,10 @@
 Flow: S3 event -> Textract -> parse fields -> write to DynamoDB.
 """
 
-from decimal import Decimal
 import os
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from decimal import Decimal
 
 from src.common import dynamo
 from src.common.textract_client import call_textract_analyze_expense
@@ -45,7 +45,7 @@ def build_receipt_item(s3_key: str, parsed_fields: dict) -> dict:
         "total": total_decimal,
         "rawText": raw_text,
         "status": "PROCESSED",
-        "createdAt": datetime.now(timezone.utc).isoformat(),
+        "createdAt": datetime.now(UTC).isoformat(),
     }
 
 
@@ -76,7 +76,6 @@ def lambda_handler(event, context):
                 "s3Key": key,
                 "status": "FAILED",
                 "error": str(e),
-                "createdAt": datetime.now(timezone.utc).isoformat(),
+                "createdAt": datetime.now(UTC).isoformat(),
             }
         dynamo.put_receipt(TABLE_NAME, item)
-

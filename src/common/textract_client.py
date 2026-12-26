@@ -18,6 +18,4 @@ def call_textract_analyze_expense(bucket: str, key: str) -> dict:
         Raw AnalyzeExpense response dict. Feed it into
         textract_parser.parse_expense_response.
     """
-    return textract.analyze_expense(
-        Document={"S3Object": {"Bucket": bucket, "Name": key}}
-    )
+    return textract.analyze_expense(Document={"S3Object": {"Bucket": bucket, "Name": key}})

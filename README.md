@@ -86,6 +86,7 @@ python -m venv .venv
 .venv/Scripts/activate       # Mac/Linux: source .venv/bin/activate
 pip install -r requirements-dev.txt
 pytest -q
+ruff check . && ruff format --check .
 ```
 
 Deploying to AWS requires the [AWS SAM CLI](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/install-sam-cli.html):

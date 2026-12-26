@@ -1,6 +1,5 @@
 from unittest.mock import patch
 
-from src.common.dynamo import get_receipt
 from src.ingest.handler import build_receipt_item, lambda_handler
 from tests.conftest import load_fixture
 
@@ -36,7 +35,9 @@ def test_build_receipt_item_adds_metadata():
 
 
 @patch("src.ingest.handler.call_textract_analyze_expense")
-def test_lambda_handler_writes_processed_receipt(mock_textract, receipts_table, receipts_bucket, monkeypatch):
+def test_lambda_handler_writes_processed_receipt(
+    mock_textract, receipts_table, receipts_bucket, monkeypatch
+):
     monkeypatch.setattr("src.ingest.handler.TABLE_NAME", receipts_table)
     mock_textract.return_value = load_fixture("sample_textract_response.json")
     event = s3_event(receipts_bucket, "raw/receipt-1.jpg")
@@ -47,7 +48,9 @@ def test_lambda_handler_writes_processed_receipt(mock_textract, receipts_table, 
 
 
 @patch("src.ingest.handler.call_textract_analyze_expense")
-def test_lambda_handler_writes_failed_status_on_textract_error(mock_textract, receipts_table, receipts_bucket, monkeypatch):
+def test_lambda_handler_writes_failed_status_on_textract_error(
+    mock_textract, receipts_table, receipts_bucket, monkeypatch
+):
     monkeypatch.setattr("src.ingest.handler.TABLE_NAME", receipts_table)
     mock_textract.side_effect = Exception("Textract blew up")
     event = s3_event(receipts_bucket, "raw/receipt-2.jpg")
@@ -65,7 +68,9 @@ def test_lambda_handler_writes_failed_status_on_textract_error(mock_textract, re
 
 
 @patch("src.ingest.handler.call_textract_analyze_expense")
-def test_lambda_handler_writes_processed_receipt_with_missing_fields(mock_textract, receipts_table, receipts_bucket, monkeypatch):
+def test_lambda_handler_writes_processed_receipt_with_missing_fields(
+    mock_textract, receipts_table, receipts_bucket, monkeypatch
+):
     monkeypatch.setattr("src.ingest.handler.TABLE_NAME", receipts_table)
     mock_textract.return_value = load_fixture("sample_textract_response_missing_fields.json")
     event = s3_event(receipts_bucket, "raw/receipt-missing.jpg")
@@ -84,9 +89,13 @@ def test_lambda_handler_writes_processed_receipt_with_missing_fields(mock_textra
 
 
 @patch("src.ingest.handler.call_textract_analyze_expense")
-def test_lambda_handler_writes_processed_receipt_with_empty_fields(mock_textract, receipts_table, receipts_bucket, monkeypatch):
+def test_lambda_handler_writes_processed_receipt_with_empty_fields(
+    mock_textract, receipts_table, receipts_bucket, monkeypatch
+):
     monkeypatch.setattr("src.ingest.handler.TABLE_NAME", receipts_table)
-    mock_textract.return_value = {"ExpenseDocuments": [{"SummaryFields": [], "LineItemGroups": [], "Blocks": []}]}
+    mock_textract.return_value = {
+        "ExpenseDocuments": [{"SummaryFields": [], "LineItemGroups": [], "Blocks": []}]
+    }
     event = s3_event(receipts_bucket, "raw/receipt-empty.png")
 
     lambda_handler(event, context=None)
@@ -100,4 +109,3 @@ def test_lambda_handler_writes_processed_receipt_with_empty_fields(mock_textract
     assert "vendor" not in items[0]
     assert "date" not in items[0]
     assert "total" not in items[0]
-

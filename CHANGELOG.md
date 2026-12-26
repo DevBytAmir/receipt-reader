@@ -32,6 +32,7 @@ and this project uses [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.P
 - `scripts/smoke_test.py`: an end-to-end smoke test against a real deployed API (not
   the moto-mocked `pytest` suite) — uploads a test image through the real pipeline and
   reports exactly which step failed and why.
+- `ruff.toml` with the lint and format rules, and ruff in `requirements-dev.txt`.
 
 ### Changed
 
@@ -42,6 +43,7 @@ and this project uses [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.P
   status and response body (e.g. "Upload failed: 403 Forbidden — ...") instead of a generic
   "try again" message, so a broken upload is diagnosable from the UI alone.
 - The PROCESSED badge is slate grey instead of green.
+- The Python code is formatted with ruff and passes its checks.
 
 ## [0.1.0] - 2026-10-13
 

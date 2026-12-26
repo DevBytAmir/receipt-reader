@@ -5,8 +5,6 @@ from an environment variable, so tests can point at a fake moto table
 without setting env vars.
 """
 
-from typing import Optional
-
 import boto3
 
 dynamodb = boto3.resource("dynamodb")
@@ -35,7 +33,7 @@ def put_receipt(table_name: str, receipt: dict) -> None:
     table.put_item(Item=item)
 
 
-def get_receipt(table_name: str, receipt_id: str) -> Optional[dict]:
+def get_receipt(table_name: str, receipt_id: str) -> dict | None:
     """Fetches one receipt by its receiptId.
 
     Args:
@@ -52,7 +50,7 @@ def get_receipt(table_name: str, receipt_id: str) -> Optional[dict]:
     return response.get("Item")
 
 
-def list_receipts(table_name: str, limit: int = 20, cursor: Optional[str] = None) -> dict:
+def list_receipts(table_name: str, limit: int = 20, cursor: str | None = None) -> dict:
     """Returns a page of receipts, most recently created first.
 
     Args:
@@ -79,10 +77,7 @@ def list_receipts(table_name: str, limit: int = 20, cursor: Optional[str] = None
     last_evaluated_key = response.get("LastEvaluatedKey")
     next_cursor = last_evaluated_key.get("receiptId") if last_evaluated_key else None
 
-    return {
-        "items": items,
-        "cursor": next_cursor
-    }
+    return {"items": items, "cursor": next_cursor}
 
 
 def query_by_vendor(table_name: str, vendor: str) -> list:
@@ -104,10 +99,6 @@ def query_by_vendor(table_name: str, vendor: str) -> list:
     table = dynamodb.Table(table_name)
     response = table.scan()
     needle = vendor.strip().lower()
-    items = [
-        item
-        for item in response.get("Items", [])
-        if item.get("vendor", "").lower() == needle
-    ]
+    items = [item for item in response.get("Items", []) if item.get("vendor", "").lower() == needle]
     items.sort(key=lambda item: item.get("date", ""), reverse=True)
     return items

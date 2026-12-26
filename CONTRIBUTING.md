@@ -69,6 +69,7 @@ python -m http.server 8000
 ## Before opening a PR
 
 - [ ] `pytest -q` passes for the part you touched
+- [ ] `ruff check .` and `ruff format --check .` pass
 - [ ] Added a line under `[Unreleased]` in `CHANGELOG.md`
 - [ ] PR description says what you did and links the issue
 
