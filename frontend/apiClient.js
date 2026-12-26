@@ -19,7 +19,7 @@ function delay(ms) {
 async function assertOk(res, what) {
   if (!res.ok) {
     const body = await res.text().catch(() => "");
-    throw new Error(`${what} failed: ${res.status} ${res.statusText}${body ? ` — ${body}` : ""}`);
+    throw new Error(`${what} failed: ${res.status} ${res.statusText}${body ? `: ${body}` : ""}`);
   }
   return res;
 }

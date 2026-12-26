@@ -1,9 +1,4 @@
-"""API Gateway handler for GET /upload-url.
-
-Hands back a presigned S3 PUT URL so the browser uploads the receipt
-file straight to S3, instead of routing the bytes through API Gateway
-and this Lambda.
-"""
+"""GET /upload-url: a presigned PUT URL, so the browser uploads straight to S3."""
 
 import json
 import os
@@ -17,16 +12,7 @@ s3 = boto3.client("s3", config=Config(signature_version="s3v4"))
 
 
 def lambda_handler(event, context):
-    """Returns a presigned URL for a new receipt upload.
-
-    Generate a new unique S3 key (e.g. "raw/<uuid>.jpg", keep the
-    extension from the "fileName" query param if one was given), then
-    presign a PUT URL for it with s3.generate_presigned_url.
-
-    Returns:
-        API Gateway proxy response: {"statusCode": 200, "body": "<json>"}
-        where the JSON body is {"uploadUrl": "...", "key": "..."}.
-    """
+    """Returns a presigned URL and the new key, keeping the extension of fileName if given."""
     params = event.get("queryStringParameters") or {}
     file_name = params.get("fileName") if isinstance(params, dict) else None
 

@@ -151,10 +151,10 @@ uploadButton.addEventListener("click", async () => {
     const found = await pollForUpload(key);
     if (found) {
       statusEl.textContent = found.status === "FAILED"
-        ? "Processed, but Textract couldn't read it — click it for details."
+        ? "Processed, but Textract couldn't read it. Click it for details."
         : "Done.";
     } else {
-      statusEl.textContent = "Still processing — hit Search to check again.";
+      statusEl.textContent = "Still processing. Hit Search to check again.";
     }
   } catch (err) {
     console.error(err);

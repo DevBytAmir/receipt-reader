@@ -1,4 +1,4 @@
-"""API Gateway handler for GET /receipts/{id}."""
+"""GET /receipts/{id}."""
 
 import json
 import os
@@ -10,7 +10,7 @@ TABLE_NAME = os.environ.get("RECEIPTS_TABLE_NAME", "")
 
 
 def _json_default(value):
-    """Convert DynamoDB Decimal values into JSON-compatible numbers."""
+    """Turns DynamoDB Decimals into numbers for JSON."""
     if isinstance(value, Decimal):
         return float(value)
     raise TypeError(f"Object of type {type(value).__name__} is not JSON serializable")
@@ -25,20 +25,7 @@ CORS_HEADERS = {
 
 
 def lambda_handler(event, context):
-    """Looks up one receipt by the {id} path parameter.
-
-    Read the id from event["pathParameters"]["id"], fetch it with
-    dynamo.get_receipt, return it as JSON.
-
-    Returns:
-        API Gateway proxy response: {"statusCode": int, "body": "<json>"}
-        200 with the receipt if found, 404 with {"error": "receipt not
-        found"} if not.
-
-    dynamo.get_receipt returns total as a decimal.Decimal, and
-    json.dumps can't serialize that on its own. Pass a default=
-    function that converts Decimal to float.
-    """
+    """Returns the receipt, 400 without an id, or 404 if it does not exist."""
     path_parameters = event.get("pathParameters") or {}
     receipt_id = path_parameters.get("id")
 

@@ -1,4 +1,4 @@
-"""API Gateway handler for GET /receipts and GET /search."""
+"""GET /receipts and GET /search."""
 
 import json
 import os
@@ -10,7 +10,7 @@ TABLE_NAME = os.environ.get("RECEIPTS_TABLE_NAME", "")
 
 
 def _json_default(value):
-    """Convert DynamoDB Decimal values into JSON-compatible numbers."""
+    """Turns DynamoDB Decimals into numbers for JSON."""
     if isinstance(value, Decimal):
         return float(value)
     raise TypeError(f"Object of type {type(value).__name__} is not JSON serializable")
@@ -25,23 +25,7 @@ CORS_HEADERS = {
 
 
 def lambda_handler(event, context):
-    """Lists receipts, or searches by vendor.
-
-    Read query params from event["queryStringParameters"] (this is None
-    when there are none, not an empty dict, check for that).
-
-    - no "vendor" param: call dynamo.list_receipts, pass "limit" and
-      "cursor" through if present.
-    - "vendor" param present: call dynamo.query_by_vendor instead.
-
-    Returns:
-        API Gateway proxy response: {"statusCode": int, "body": "<json>"}
-        body is {"items": [...], "cursor": str or None} for the list
-        case, {"items": [...]} for the vendor search case.
-
-    Items coming back from DynamoDB have total as a decimal.Decimal,
-    same json.dumps default= fix as get_receipt's handler.
-    """
+    """Lists receipts a page at a time, or searches them when a vendor is given."""
     query_params = event.get("queryStringParameters") or {}
 
     vendor = query_params.get("vendor")

@@ -30,7 +30,7 @@ and this project uses [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.P
   fails, and a receipt detail view (click a row to see `rawText` and the rest of the
   fields).
 - `scripts/smoke_test.py`: an end-to-end smoke test against a real deployed API (not
-  the moto-mocked `pytest` suite) — uploads a test image through the real pipeline and
+  the moto-mocked `pytest` suite) that uploads a test image through the real pipeline and
   reports exactly which step failed and why.
 - `ruff.toml` with the lint and format rules, and ruff in `requirements-dev.txt`.
 
@@ -40,10 +40,12 @@ and this project uses [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.P
   `LabRole` instead of per-function SAM-managed policies/roles, since Learner Lab accounts
   block `iam:CreateRole`.
 - `frontend/apiClient.js` and `frontend/app.js`: failed requests now surface the real HTTP
-  status and response body (e.g. "Upload failed: 403 Forbidden — ...") instead of a generic
+  status and response body (e.g. "Upload failed: 403 Forbidden: ...") instead of a generic
   "try again" message, so a broken upload is diagnosable from the UI alone.
 - The PROCESSED badge is slate grey instead of green.
 - The Python code is formatted with ruff and passes its checks.
+- The code comments are short descriptions of what each module and function does, instead of the task notes left from the scaffold.
+- Messages in the app and the changelog no longer use em dashes.
 
 ## [0.1.0] - 2026-10-13
 
