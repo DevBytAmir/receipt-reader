@@ -1,10 +1,11 @@
-// Swap point for going from mock data to the real backend: once issue #1's
-// stack is deployed, edit frontend/config.js (copy it from config.example.js
-// if it doesn't exist yet) with the real API Gateway URL and USE_MOCK=false.
-// Every function below already has its real fetch() call written, nothing
-// else in the app needs to change.
+// The one place the app talks to the backend. With no frontend/config.js
+// (copy it from config.example.js), it runs on the mock data.
 import { mockReceipts } from "./mocks/receipts.js";
-import { USE_MOCK, API_BASE_URL } from "./config.js";
+
+const { USE_MOCK, API_BASE_URL } = await import("./config.js").catch(() => ({
+  USE_MOCK: true,
+  API_BASE_URL: "",
+}));
 
 let mockState = [...mockReceipts];
 

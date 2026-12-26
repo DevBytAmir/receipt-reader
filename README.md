@@ -121,7 +121,9 @@ cd frontend
 python -m http.server 8000
 ```
 
-Then visit `http://localhost:8000`.
+Then visit `http://localhost:8000`. To point it at a deployed stack, copy
+`frontend/config.example.js` to `frontend/config.js` (Git ignores it), set `USE_MOCK` to
+`false` and `API_BASE_URL` to the stack's `ApiUrl` output.
 
 ## API
 

@@ -47,6 +47,10 @@ and this project uses [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.P
 - The code comments are short descriptions of what each module and function does, instead of the task notes left from the scaffold.
 - Messages in the app and the changelog no longer use em dashes.
 
+### Fixed
+
+- The frontend runs on the mock data when `frontend/config.js` is missing, as on a fresh clone, instead of showing an empty table.
+
 ## [0.1.0] - 2026-10-13
 
 ### Added
