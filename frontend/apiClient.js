@@ -86,17 +86,17 @@ export async function uploadReceipt(file) {
       }
     }, 2000);
 
-    return { key: pending.s3Key };
+    return { key: pending.s3Key, receiptId };
   }
 
   const urlRes = await fetch(
     `${API_BASE_URL}/upload-url?fileName=${encodeURIComponent(file.name)}`
   );
   await assertOk(urlRes, "Getting an upload URL");
-  const { uploadUrl, key } = await urlRes.json();
+  const { uploadUrl, key, receiptId } = await urlRes.json();
 
   const putRes = await fetch(uploadUrl, { method: "PUT", body: file });
   await assertOk(putRes, "Uploading the file to S3");
 
-  return { key };
+  return { key, receiptId };
 }

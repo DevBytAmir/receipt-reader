@@ -108,20 +108,15 @@ searchInput.addEventListener("keydown", (event) => {
   if (event.key === "Enter") refresh(searchInput.value.trim());
 });
 
-// After upload, the ingest Lambda (S3 -> Textract -> DynamoDB) runs
-// asynchronously and regularly takes several seconds, Textract alone can
-// take that long. A single delayed refresh isn't reliable, so poll until
-// the new item shows up with a terminal status (PROCESSED or FAILED) or
-// time out, instead of making the person manually reload the page.
-async function pollForUpload(s3Key, { intervalMs = 2000, timeoutMs = 45000 } = {}) {
+// The ingest Lambda runs after the upload and Textract can take several
+// seconds, so ask for the new receipt until it is PROCESSED or FAILED.
+async function pollForReceipt(receiptId, { intervalMs = 2000, timeoutMs = 45000 } = {}) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     try {
-      const { items } = await listReceipts();
-      const found = items.find((item) => item.s3Key === s3Key);
-      if (found && (found.status === "PROCESSED" || found.status === "FAILED")) {
-        renderReceipts(items);
-        return found;
+      const receipt = await getReceipt(receiptId);
+      if (receipt && (receipt.status === "PROCESSED" || receipt.status === "FAILED")) {
+        return receipt;
       }
     } catch (err) {
       console.error(err);
@@ -144,12 +139,14 @@ uploadButton.addEventListener("click", async () => {
   statusEl.textContent = "Uploading...";
   uploadButton.disabled = true;
   try {
-    const { key } = await uploadReceipt(file);
+    const { receiptId } = await uploadReceipt(file);
     uploadInput.value = "";
     fileNameEl.textContent = "No file selected";
     statusEl.textContent = "Uploaded, processing...";
-    const found = await pollForUpload(key);
+    await refresh(searchInput.value.trim());
+    const found = await pollForReceipt(receiptId);
     if (found) {
+      await refresh(searchInput.value.trim());
       statusEl.textContent = found.status === "FAILED"
         ? "Processed, but Textract couldn't read it. Click it for details."
         : "Done.";

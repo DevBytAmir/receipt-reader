@@ -1,5 +1,6 @@
 from unittest.mock import patch
 
+from src.common.dynamo import get_receipt
 from src.ingest.handler import build_receipt_item, lambda_handler
 from tests.conftest import load_fixture
 
@@ -122,3 +123,29 @@ def test_lambda_handler_decodes_the_s3_key(
     lambda_handler(event, context=None)
 
     mock_textract.assert_called_once_with(receipts_bucket, "raw/my receipt (1).jpg")
+
+
+@patch("src.ingest.handler.call_textract_analyze_expense")
+def test_lambda_handler_takes_the_receipt_id_from_the_upload_key(
+    mock_textract, receipts_table, receipts_bucket, monkeypatch
+):
+    monkeypatch.setattr("src.ingest.handler.TABLE_NAME", receipts_table)
+    mock_textract.return_value = load_fixture("sample_textract_response.json")
+    receipt_id = "0b0c4a52-5d3e-4a8e-9a39-1f1d3c2b8e11"
+
+    lambda_handler(s3_event(receipts_bucket, f"raw/{receipt_id}.jpg"), context=None)
+
+    assert get_receipt(receipts_table, receipt_id)["status"] == "PROCESSED"
+
+
+@patch("src.ingest.handler.call_textract_analyze_expense")
+def test_lambda_handler_failed_receipt_keeps_the_upload_id(
+    mock_textract, receipts_table, receipts_bucket, monkeypatch
+):
+    monkeypatch.setattr("src.ingest.handler.TABLE_NAME", receipts_table)
+    mock_textract.side_effect = Exception("Textract blew up")
+    receipt_id = "6f1e2d3c-4b5a-4c6d-8e7f-0a1b2c3d4e5f"
+
+    lambda_handler(s3_event(receipts_bucket, f"raw/{receipt_id}.png"), context=None)
+
+    assert get_receipt(receipts_table, receipt_id)["status"] == "FAILED"

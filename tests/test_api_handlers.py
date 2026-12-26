@@ -81,7 +81,7 @@ def test_get_upload_url_returns_presigned_url(receipts_bucket, monkeypatch):
     assert response["headers"]["Access-Control-Allow-Origin"] == "*"
     body = json.loads(response["body"])
     assert "uploadUrl" in body
-    assert body["key"].endswith(".jpg")
+    assert body["key"] == f"raw/{body['receiptId']}.jpg"
 
 
 def test_get_upload_url_keeps_a_supported_extension_in_lowercase(receipts_bucket, monkeypatch):

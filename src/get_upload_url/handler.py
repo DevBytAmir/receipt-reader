@@ -16,7 +16,7 @@ SUPPORTED_EXTENSIONS = {"jpg", "jpeg", "png", "pdf", "tif", "tiff"}
 
 
 def lambda_handler(event, context):
-    """Returns a presigned URL and the new key, or 400 for a file Textract can't read."""
+    """Returns a presigned URL, its key and receipt id, or 400 for a file Textract can't read."""
     params = event.get("queryStringParameters") or {}
     file_name = params.get("fileName") or ""
 
@@ -24,11 +24,12 @@ def lambda_handler(event, context):
     if ext not in SUPPORTED_EXTENSIONS:
         return json_response(400, {"error": "upload a JPEG, PNG, PDF or TIFF file"})
 
-    key = f"raw/{uuid.uuid4()}.{ext}"
+    receipt_id = str(uuid.uuid4())
+    key = f"raw/{receipt_id}.{ext}"
     url = s3.generate_presigned_url(
         "put_object",
         Params={"Bucket": BUCKET_NAME, "Key": key},
         ExpiresIn=300,
     )
 
-    return json_response(200, {"uploadUrl": url, "key": key})
+    return json_response(200, {"uploadUrl": url, "key": key, "receiptId": receipt_id})
