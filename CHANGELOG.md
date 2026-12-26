@@ -52,6 +52,7 @@ and this project uses [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.P
 
 - The frontend runs on the mock data when `frontend/config.js` is missing, as on a fresh clone, instead of showing an empty table.
 - The ingest Lambda decodes the S3 key from the upload event, so files whose names have spaces or special characters are read.
+- `GET /upload-url` only hands out a URL for a JPEG, PNG, PDF or TIFF file, the formats Textract reads, and answers 400 for anything else. The file picker offers the same types.
 
 ## [0.1.0] - 2026-10-13
 

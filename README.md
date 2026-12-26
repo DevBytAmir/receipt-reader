@@ -127,12 +127,12 @@ Then visit `http://localhost:8000`. To point it at a deployed stack, copy
 
 ## API
 
-| Method | Path              | Description                                 |
-|--------|-------------------|---------------------------------------------|
-| GET    | `/upload-url`     | Returns a presigned S3 URL for a new upload |
-| GET    | `/receipts`       | Lists receipts, paginated                   |
-| GET    | `/receipts/{id}`  | Returns one receipt by id                   |
-| GET    | `/search?vendor=` | Returns receipts matching a vendor          |
+| Method | Path                    | Description                                                  |
+|--------|-------------------------|--------------------------------------------------------------|
+| GET    | `/upload-url?fileName=` | A presigned S3 URL for a JPEG, PNG, PDF or TIFF upload       |
+| GET    | `/receipts`             | Lists receipts, paginated                                    |
+| GET    | `/receipts/{id}`        | One receipt by id                                            |
+| GET    | `/search?vendor=`       | Receipts matching a vendor                                   |
 
 ## Contributing
 

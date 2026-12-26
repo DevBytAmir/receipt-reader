@@ -11,17 +11,18 @@ from src.common.http import json_response
 BUCKET_NAME = os.environ.get("RECEIPTS_BUCKET_NAME", "")
 s3 = boto3.client("s3", config=Config(signature_version="s3v4"))
 
+# The formats Textract AnalyzeExpense accepts.
+SUPPORTED_EXTENSIONS = {"jpg", "jpeg", "png", "pdf", "tif", "tiff"}
+
 
 def lambda_handler(event, context):
-    """Returns a presigned URL and the new key, keeping the extension of fileName if given."""
+    """Returns a presigned URL and the new key, or 400 for a file Textract can't read."""
     params = event.get("queryStringParameters") or {}
-    file_name = params.get("fileName") if isinstance(params, dict) else None
+    file_name = params.get("fileName") or ""
 
-    ext = "bin"
-    if file_name and "." in file_name:
-        candidate = file_name.rsplit(".", 1)[1].strip()
-        if candidate:
-            ext = candidate
+    ext = file_name.rsplit(".", 1)[1].strip().lower() if "." in file_name else ""
+    if ext not in SUPPORTED_EXTENSIONS:
+        return json_response(400, {"error": "upload a JPEG, PNG, PDF or TIFF file"})
 
     key = f"raw/{uuid.uuid4()}.{ext}"
     url = s3.generate_presigned_url(

@@ -82,3 +82,24 @@ def test_get_upload_url_returns_presigned_url(receipts_bucket, monkeypatch):
     body = json.loads(response["body"])
     assert "uploadUrl" in body
     assert body["key"].endswith(".jpg")
+
+
+def test_get_upload_url_keeps_a_supported_extension_in_lowercase(receipts_bucket, monkeypatch):
+    monkeypatch.setattr("src.get_upload_url.handler.BUCKET_NAME", receipts_bucket)
+    event = {"queryStringParameters": {"fileName": "Scan 01.PDF"}}
+
+    response = get_upload_url_handler(event, context=None)
+
+    assert response["statusCode"] == 200
+    assert json.loads(response["body"])["key"].endswith(".pdf")
+
+
+def test_get_upload_url_rejects_an_unsupported_file_type(receipts_bucket, monkeypatch):
+    monkeypatch.setattr("src.get_upload_url.handler.BUCKET_NAME", receipts_bucket)
+
+    for file_name in ["notes.txt", "receipt", "receipt.jpg/../../x.exe", None]:
+        params = {"fileName": file_name} if file_name else None
+        response = get_upload_url_handler({"queryStringParameters": params}, context=None)
+
+        assert response["statusCode"] == 400, file_name
+        assert "error" in json.loads(response["body"])
