@@ -41,6 +41,7 @@ and this project uses [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.P
 - `frontend/apiClient.js` and `frontend/app.js`: failed requests now surface the real HTTP
   status and response body (e.g. "Upload failed: 403 Forbidden — ...") instead of a generic
   "try again" message, so a broken upload is diagnosable from the UI alone.
+- The PROCESSED badge is slate grey instead of green.
 
 ## [0.1.0] - 2026-10-13
 
