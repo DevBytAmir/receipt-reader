@@ -47,6 +47,7 @@ and this project uses [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.P
 - The code comments are short descriptions of what each module and function does, instead of the task notes left from the scaffold.
 - Messages in the app and the changelog no longer use em dashes.
 - The API Lambdas build their responses with one shared helper, `src/common/http.py`, instead of each repeating the CORS headers and the Decimal conversion.
+- CI runs on every push to `main` as well as on pull requests, so the README badge shows the state of `main`, and it runs `ruff check` and `ruff format --check` before the tests.
 
 ### Removed
 

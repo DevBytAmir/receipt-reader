@@ -75,7 +75,8 @@ python -m http.server 8000
 
 ## CI
 
-Every PR into `main` runs `.github/workflows/tests.yml` (just `pytest -q`). A red X means
+Every PR into `main`, and every push to it, runs `.github/workflows/tests.yml`: `ruff check .`,
+`ruff format --check .` and `pytest -q`. A red X means
 something broke, fix it before merging.
 
 ## Changelog
