@@ -132,7 +132,7 @@ Then visit `http://localhost:8000`. To point it at a deployed stack, copy
 | GET    | `/upload-url?fileName=` | A presigned S3 URL for a JPEG, PNG, PDF or TIFF upload       |
 | GET    | `/receipts`             | Lists receipts, paginated                                    |
 | GET    | `/receipts/{id}`        | One receipt by id                                            |
-| GET    | `/search?vendor=`       | Receipts matching a vendor                                   |
+| GET    | `/search?vendor=`       | Receipts whose vendor contains the search, in any casing     |
 
 ## Contributing
 

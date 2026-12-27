@@ -70,10 +70,21 @@ def list_receipts(table_name: str, limit: int = 20, cursor: str | None = None) -
 
 
 def query_by_vendor(table_name: str, vendor: str) -> list:
-    """Finds receipts by vendor name in any casing, newest first."""
+    """Finds receipts whose vendor name contains the search, in any casing, newest first.
+
+    Textract reads vendor names in whatever casing and length the receipt printed,
+    so this scans every page of the table and matches in Python instead of using a
+    key condition, which would need the exact name.
+    """
     table = dynamodb.Table(table_name)
-    response = table.scan()
     needle = vendor.strip().lower()
-    items = [item for item in response.get("Items", []) if item.get("vendor", "").lower() == needle]
+    scan_kwargs = {}
+    items = []
+    while True:
+        response = table.scan(**scan_kwargs)
+        items += [item for item in response["Items"] if needle in item.get("vendor", "").lower()]
+        if "LastEvaluatedKey" not in response:
+            break
+        scan_kwargs["ExclusiveStartKey"] = response["LastEvaluatedKey"]
     items.sort(key=lambda item: item.get("date", ""), reverse=True)
     return items

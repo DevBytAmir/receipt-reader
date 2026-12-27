@@ -14,9 +14,9 @@ def lambda_handler(event, context):
     """Lists receipts a page at a time, or searches them when a vendor is given."""
     query_params = event.get("queryStringParameters") or {}
 
-    vendor = query_params.get("vendor")
+    vendor = (query_params.get("vendor") or "").strip()
 
-    if vendor is not None:
+    if vendor:
         items = dynamo.query_by_vendor(TABLE_NAME, vendor)
 
         return json_response(200, {"items": items})

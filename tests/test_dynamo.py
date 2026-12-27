@@ -96,3 +96,23 @@ def test_list_receipts_pages_through_every_receipt_newest_first(receipts_table):
             break
 
     assert seen == ["r5", "r4", "r3", "r2", "r1"]
+
+
+def test_query_by_vendor_matches_part_of_the_name(receipts_table):
+    put_receipt(receipts_table, {**SAMPLE_RECEIPT, "vendor": "WALMART SUPERCENTER"})
+    put_receipt(receipts_table, {**SAMPLE_RECEIPT, "receiptId": "2222", "vendor": "Costco"})
+
+    result = query_by_vendor(receipts_table, "walmart")
+
+    assert [item["vendor"] for item in result] == ["WALMART SUPERCENTER"]
+
+
+def test_query_by_vendor_reads_past_the_first_page_of_the_scan(receipts_table):
+    # DynamoDB stops a scan at 1 MB, so 14 receipts of 100 KB take two pages.
+    for i in range(14):
+        put_receipt(
+            receipts_table,
+            {**SAMPLE_RECEIPT, "receiptId": f"r{i:02}", "rawText": "x" * 100_000},
+        )
+
+    assert len(query_by_vendor(receipts_table, "trader joe's")) == 14

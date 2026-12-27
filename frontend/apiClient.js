@@ -29,7 +29,7 @@ export async function listReceipts({ vendor } = {}) {
   if (USE_MOCK) {
     await delay(200);
     const items = vendor
-      ? mockState.filter((r) => r.vendor?.toLowerCase() === vendor.toLowerCase())
+      ? mockState.filter((r) => r.vendor?.toLowerCase().includes(vendor.toLowerCase()))
       : mockState;
     return { items };
   }
