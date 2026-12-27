@@ -49,10 +49,6 @@ Resources:
       AttributeDefinitions:
         - AttributeName: receiptId
           AttributeType: S
-        - AttributeName: vendor
-          AttributeType: S
-        - AttributeName: date
-          AttributeType: S
         - AttributeName: listKey
           AttributeType: S
         - AttributeName: createdAt
@@ -61,14 +57,6 @@ Resources:
         - AttributeName: receiptId
           KeyType: HASH
       GlobalSecondaryIndexes:
-        - IndexName: vendor-date-index
-          KeySchema:
-            - AttributeName: vendor
-              KeyType: HASH
-            - AttributeName: date
-              KeyType: RANGE
-          Projection:
-            ProjectionType: ALL
         # Every item has listKey "RECEIPT", so this index lists them all by createdAt.
         - IndexName: created-at-index
           KeySchema:

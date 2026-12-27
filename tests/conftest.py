@@ -42,20 +42,10 @@ def receipts_table(aws):
         KeySchema=[{"AttributeName": "receiptId", "KeyType": "HASH"}],
         AttributeDefinitions=[
             {"AttributeName": "receiptId", "AttributeType": "S"},
-            {"AttributeName": "vendor", "AttributeType": "S"},
-            {"AttributeName": "date", "AttributeType": "S"},
             {"AttributeName": "listKey", "AttributeType": "S"},
             {"AttributeName": "createdAt", "AttributeType": "S"},
         ],
         GlobalSecondaryIndexes=[
-            {
-                "IndexName": "vendor-date-index",
-                "KeySchema": [
-                    {"AttributeName": "vendor", "KeyType": "HASH"},
-                    {"AttributeName": "date", "KeyType": "RANGE"},
-                ],
-                "Projection": {"ProjectionType": "ALL"},
-            },
             {
                 "IndexName": "created-at-index",
                 "KeySchema": [

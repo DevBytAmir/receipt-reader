@@ -48,6 +48,10 @@ and this project uses [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.P
 - Messages in the app and the changelog no longer use em dashes.
 - The API Lambdas build their responses with one shared helper, `src/common/http.py`, instead of each repeating the CORS headers and the Decimal conversion.
 
+### Removed
+
+- The unused `vendor-date-index` from the DynamoDB table. Vendor search scans the table, so nothing queried it.
+
 ### Fixed
 
 - The frontend runs on the mock data when `frontend/config.js` is missing, as on a fresh clone, instead of showing an empty table.

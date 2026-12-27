@@ -44,7 +44,8 @@ Built as a group project for an AWS course, six people.
   DynamoDB. A failed extraction still gets recorded, with a `FAILED` status, instead of
   silently disappearing.
 - **Read / search**: three more Lambdas sit behind API Gateway, fetching a single
-  receipt by id, listing all receipts, or querying by vendor through a DynamoDB GSI.
+  receipt by id, listing receipts newest first through a DynamoDB index on `createdAt`,
+  or searching them by vendor name.
 
 ## Stack
 

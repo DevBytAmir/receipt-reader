@@ -60,7 +60,7 @@ def test_query_by_vendor_is_case_insensitive(receipts_table):
     assert result[0]["vendor"] == "Trader Joe's"
 
 
-def test_put_receipt_with_none_fields_omits_them_for_gsi(receipts_table):
+def test_put_receipt_with_none_fields_omits_them(receipts_table):
     item_with_none = {
         "receiptId": "33333333-3333-3333-3333-333333333333",
         "s3Key": "raw/receipt-none.jpg",
