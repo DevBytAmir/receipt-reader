@@ -5,7 +5,7 @@
 [![Tests](https://github.com/DevBytAmir/receipt-reader/actions/workflows/tests.yml/badge.svg)](https://github.com/DevBytAmir/receipt-reader/actions/workflows/tests.yml)
 [![Python 3.13](https://img.shields.io/badge/python-3.13-2b2b2b?style=flat-square)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2b2b2b?style=flat-square)](./LICENSE)
-[![Version](https://img.shields.io/badge/version-0.1.0-2b2b2b?style=flat-square)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.2.0-2b2b2b?style=flat-square)](./CHANGELOG.md)
 
 A serverless pipeline that turns a scanned receipt into searchable, structured data.
 Upload a receipt image to S3, Textract extracts the vendor, date, and total, a Lambda

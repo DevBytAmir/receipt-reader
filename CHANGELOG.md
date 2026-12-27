@@ -7,6 +7,8 @@ and this project uses [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.P
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-27
+
 ### Added
 
 - `src/get_upload_url/handler.py`: implemented `lambda_handler` to generate S3 presigned PUT URLs for receipt uploads.
@@ -83,5 +85,6 @@ and this project uses [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.P
   `.github/workflows/tests.yml` (pytest on every PR into `main`).
 - MIT `LICENSE`.
 
-[Unreleased]: https://github.com/DevBytAmir/receipt-reader/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/DevBytAmir/receipt-reader/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/DevBytAmir/receipt-reader/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/DevBytAmir/receipt-reader/releases/tag/v0.1.0
