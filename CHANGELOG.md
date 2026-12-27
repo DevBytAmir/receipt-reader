@@ -33,6 +33,7 @@ and this project uses [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.P
   the moto-mocked `pytest` suite) that uploads a test image through the real pipeline and
   reports exactly which step failed and why.
 - `ruff.toml` with the lint and format rules, and ruff in `requirements-dev.txt`.
+- A demo recording and four screenshots of the frontend on its mock data, in `media/` and at the top of the README.
 
 ### Changed
 

@@ -14,7 +14,18 @@ searchable by vendor.
 
 Built as a group project for an AWS course, six people.
 
+<img src="media/demo.webp" alt="Viewing a receipt, searching by vendor, and uploading a new receipt that goes from PROCESSING to PROCESSED, on the frontend's mock data" width="900">
+
 </div>
+
+| Receipts | Receipt detail |
+| --- | --- |
+| ![The receipts table with two processed receipts and one failed one](media/screens/list.webp) | ![The detail view of a Costco receipt with its extracted text](media/screens/detail.webp) |
+| **Upload** | **Search** |
+| ![A new upload at the top of the table, still processing](media/screens/processing.webp) | ![The table filtered to Trader Joe's after searching for "trader"](media/screens/search.webp) |
+
+The recording and screenshots run on the frontend's mock data, so no AWS account is needed to
+try it.
 
 ## How it works
 
@@ -66,6 +77,7 @@ src/
     textract_client.py   calls Textract
     textract_parser.py   turns a Textract response into {vendor, date, total, raw_text}
     dynamo.py            reads/writes the Receipts table
+    http.py              JSON responses with the CORS headers
   ingest/                S3-triggered Lambda: Textract -> parse -> DynamoDB
   get_upload_url/        API Lambda: GET /upload-url
   get_receipt/           API Lambda: GET /receipts/{id}
@@ -74,8 +86,11 @@ tests/
   fixtures/              sample Textract responses used by the tests
   conftest.py            shared pytest fixtures (fake S3/DynamoDB via moto)
 frontend/                plain HTML/CSS/JS, built against mock data (see #10)
-  apiClient.js           swap point: flip USE_MOCK to false once the API is deployed
+  apiClient.js           the one place the app calls the API, or the mock data
+  config.example.js      copy to config.js to point the app at a deployed stack
   mocks/receipts.js      sample receipts shaped like the real API response
+scripts/smoke_test.py    end-to-end check against a deployed stack
+media/                   the demo recording and screenshots in this README
 ```
 
 ## Getting started
