@@ -2,12 +2,13 @@
 
 # Receipt Reader
 
-[![Tests](https://github.com/DevBytAmir/receipt-reader/actions/workflows/tests.yml/badge.svg)](https://github.com/DevBytAmir/receipt-reader/actions/workflows/tests.yml)
+**A serverless AWS pipeline that reads a receipt image and stores the vendor, date and total.**
+
+[![Tests](https://img.shields.io/github/actions/workflow/status/DevBytAmir/receipt-reader/tests.yml?branch=main&style=flat-square&label=tests)](https://github.com/DevBytAmir/receipt-reader/actions/workflows/tests.yml)
+[![Release](https://img.shields.io/github/v/release/DevBytAmir/receipt-reader?style=flat-square&color=2b2b2b)](https://github.com/DevBytAmir/receipt-reader/releases/latest)
 [![Python 3.13](https://img.shields.io/badge/python-3.13-2b2b2b?style=flat-square)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2b2b2b?style=flat-square)](./LICENSE)
-[![Version](https://img.shields.io/badge/version-0.2.0-2b2b2b?style=flat-square)](./CHANGELOG.md)
 
-A serverless pipeline that turns a scanned receipt into searchable, structured data.
 Upload a receipt image to S3, Textract extracts the vendor, date, and total, a Lambda
 function stores the result in DynamoDB, and a small API makes every receipt
 searchable by vendor.
@@ -71,7 +72,7 @@ try it.
 ## Project structure
 
 ```
-template.yaml            SAM template: S3, DynamoDB, Lambdas, API Gateway (see #1)
+template.yaml            SAM template: S3, DynamoDB, Lambdas, API Gateway
 src/
   common/                shared helpers used by more than one Lambda
     textract_client.py   calls Textract
@@ -85,7 +86,7 @@ src/
 tests/
   fixtures/              sample Textract responses used by the tests
   conftest.py            shared pytest fixtures (fake S3/DynamoDB via moto)
-frontend/                plain HTML/CSS/JS, built against mock data (see #10)
+frontend/                plain HTML/CSS/JS, built against mock data
   apiClient.js           the one place the app calls the API, or the mock data
   config.example.js      copy to config.js to point the app at a deployed stack
   mocks/receipts.js      sample receipts shaped like the real API response
@@ -99,7 +100,7 @@ media/                   the demo recording and screenshots in this README
 git clone https://github.com/DevBytAmir/receipt-reader.git
 cd receipt-reader
 python -m venv .venv
-.venv/Scripts/activate       # Mac/Linux: source .venv/bin/activate
+source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt
 pytest -q
 ruff check . && ruff format --check .
@@ -112,11 +113,11 @@ sam build
 sam deploy --guided
 ```
 
-`template.yaml` pins every Lambda's execution role to `LabRole` (via the `AWS::AccountId`
-pseudo parameter), since this was built against an AWS Academy Learner Lab account, which
-blocks `iam:CreateRole` and so can't use SAM's default per-function auto-generated roles.
-Outside a Learner Lab, drop that `Role:` line from each function and add per-function
-`Policies` (`S3ReadPolicy`, `DynamoDBWritePolicy`, etc.) instead, for least privilege.
+> **Built for an AWS Academy Learner Lab.** `template.yaml` pins every Lambda's execution
+> role to `LabRole` (via the `AWS::AccountId` pseudo parameter), because a Learner Lab
+> account blocks `iam:CreateRole` and so can't use SAM's default per-function roles.
+> Outside a Learner Lab, drop that `Role:` line from each function and add per-function
+> `Policies` (`S3ReadPolicy`, `DynamoDBWritePolicy`, etc.) instead, for least privilege.
 
 Once deployed, verify the real pipeline end to end (not the mocked `pytest` suite): set
 `API_BASE_URL` at the top of `scripts/smoke_test.py` to your real API Gateway URL, then run:
@@ -152,8 +153,7 @@ Then visit `http://localhost:8000`. To point it at a deployed stack, copy
 
 ## Contributing
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md) for the branching model, PR process, and how to
-pick up an open issue.
+See [CONTRIBUTING.md](./CONTRIBUTING.md) for how to run the checks and send a change.
 
 ## License
 

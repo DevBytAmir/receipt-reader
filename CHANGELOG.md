@@ -7,6 +7,11 @@ and this project uses [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.P
 
 ## [Unreleased]
 
+### Changed
+
+- `README.md`: a one-line summary, live tests and release badges, the Learner Lab note next to
+  the deploy steps, and no links to the course's task issues.
+
 ## [0.2.0] - 2026-12-27
 
 ### Added
